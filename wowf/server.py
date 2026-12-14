@@ -124,7 +124,9 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         if path == "/healthz":
             ok = self.store.snapshot is not None
-            return self.send(200 if ok else 503, "ok\n" if ok else "starting\n", "text/plain", cache="no-store")
+            commit = os.environ.get("WOWF_COMMIT", "local")[:12]
+            return self.send(200 if ok else 503, ("ok %s\n" if ok else "starting %s\n") % commit, "text/plain",
+                             cache="no-store")
         snap = self.store.snapshot
         if snap is None:
             return self.send(503, "The catalog is starting.\n", "text/plain; charset=utf-8", {"Retry-After": "10"}, "no-store")

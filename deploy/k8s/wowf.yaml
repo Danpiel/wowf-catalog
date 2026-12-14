@@ -1,0 +1,175 @@
+# wowf.danpiel.net on hive. Applied by deploy/apply.sh, which also makes the ConfigMap wowf-launcher from
+# deploy/launcher.py and fills in @LAUNCHER_SHA@. The pod runs stock python:3.13-alpine; the launcher pulls each
+# commit of Danpiel/wowf-catalog@main by itself, so code changes need no apply and no CI credentials.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wowf
+  labels:
+    app.kubernetes.io/name: wowf
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: wowf
+  labels:
+    app.kubernetes.io/managed-by: hive-netpol-baseline
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-same-namespace
+  namespace: wowf
+  labels:
+    app.kubernetes.io/managed-by: hive-netpol-baseline
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traefik-wowf
+  namespace: wowf
+  labels:
+    app.kubernetes.io/managed-by: hive-netpol-baseline
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: wowf
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wowf
+  namespace: wowf
+  labels:
+    app.kubernetes.io/name: wowf
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wowf
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: wowf
+      annotations:
+        wowf.danpiel.net/launcher-sha256: "@LAUNCHER_SHA@"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: wowf
+          image: python:3.13-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "-u", "/launcher/launcher.py"]
+          env:
+            - { name: WOWF_REPO, value: Danpiel/wowf-catalog }
+            - { name: WOWF_BRANCH, value: main }
+            - { name: WOWF_WORK, value: /work }
+            - { name: WOWF_PORT, value: "8080" }
+            - { name: WOWF_POLL, value: "120" }
+            - { name: PYTHONDONTWRITEBYTECODE, value: "1" }
+            - { name: HOME, value: /tmp }
+          ports:
+            - { name: http, containerPort: 8080 }
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: launcher, mountPath: /launcher, readOnly: true }
+            - { name: work, mountPath: /work }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: launcher
+          configMap:
+            name: wowf-launcher
+        - name: work
+          emptyDir: { sizeLimit: 256Mi }
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wowf
+  namespace: wowf
+  labels:
+    app.kubernetes.io/name: wowf
+spec:
+  selector:
+    app.kubernetes.io/name: wowf
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wowf
+  namespace: wowf
+  labels:
+    app.kubernetes.io/name: wowf
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-rotation-policy: Always
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: wowf.danpiel.net
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: wowf
+                port:
+                  number: 80
+  tls:
+    - hosts: [wowf.danpiel.net]
+      secretName: wowf-danpiel-net-tls

@@ -119,6 +119,12 @@ def notes_of(addon, lang):
     return notes.get(lang) or notes.get("en") or ""
 
 
+def sentence(text):
+    """The text with a full stop, for joining with the next sentence."""
+    text = (text or "").strip()
+    return text if not text or text[-1] in ".!?…" else text + "."
+
+
 def tags(addon, lang):
     t = T[lang]
     items = ['<li class="tag kind-%s">%s</li>' % (esc(addon["kind"]), esc(t["kind"].get(addon["kind"], addon["kind"])))]
@@ -478,7 +484,7 @@ def llms_txt(snapshot):
         for a in snapshot["addons"]:
             if (a["kind"] == "library") != (kind == "library"):
                 continue
-            bits = [notes_of(a, "en")]
+            bits = [sentence(notes_of(a, "en"))]
             if a.get("version"):
                 bits.append("Version %s." % a["version"])
             if a.get("libstub"):

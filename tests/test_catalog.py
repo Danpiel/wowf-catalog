@@ -233,5 +233,24 @@ class Http(unittest.TestCase):
         self.assertEqual(r.status, 404)
 
 
+class Launcher(unittest.TestCase):
+    def test_branch_commit(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("launcher", os.path.join(os.path.dirname(HERE), "deploy", "launcher.py"))
+        launcher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(launcher)
+        def pkt(s):
+            return b"%04x" % (len(s) + 4) + s
+        a, b = "a1" * 20, "02" * 20
+        refs = (pkt(b"# service=git-upload-pack\n") + b"0000"
+                + pkt(a.encode() + b" HEAD\x00multi_ack symref=HEAD:refs/heads/main\n")
+                + pkt(b.encode() + b" refs/heads/main-old\n")
+                + pkt(a.encode() + b" refs/heads/main\n") + b"0000")
+        self.assertEqual(launcher.branch_commit(refs, "main"), a)
+        self.assertEqual(launcher.branch_commit(refs, "main-old"), b)
+        self.assertIsNone(launcher.branch_commit(refs, "dev"))
+        self.assertIsNone(launcher.branch_commit(b"<html>not refs</html>", "main"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,7 +5,7 @@ import json
 import re
 
 from . import VERSION
-from .pages import T, addon_markdown, addon_summary, catalog_json, llms_txt, notes_of
+from .pages import T, addon_markdown, addon_summary, catalog_json, llms_txt, notes_of, sentence
 
 PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 
@@ -92,7 +92,7 @@ def line(a):
     if a.get("version"):
         bits[0] += ", %s" % a["version"]
     bits[0] += ")"
-    bits.append(notes_of(a, "en"))
+    bits.append(sentence(notes_of(a, "en")))
     if a.get("flavors"):
         bits.append("Games: %s." % ", ".join(T["en"]["flavors"].get(f, f) for f in a["flavors"]))
     bits.append("Download: %s" % (a.get("download") or a["github"]))

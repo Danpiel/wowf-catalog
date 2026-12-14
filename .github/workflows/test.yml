@@ -1,0 +1,17 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # The same Python as the pod on hive (python:3.13-alpine); slim, because the actions need glibc.
+    container: python:3.13-slim
+    steps:
+      - uses: actions/checkout@v7
+      - name: Offline tests (the ones the launcher runs before it switches)
+        run: python3 -m wowf.selftest
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
