@@ -1,5 +1,7 @@
 # wowf-catalog
 
+[![test](https://github.com/Danpiel/wowf-catalog/actions/workflows/test.yml/badge.svg)](https://github.com/Danpiel/wowf-catalog/actions/workflows/test.yml)
+
 The catalog of Danpiel's World of Warcraft: Forever addons and libraries: **https://wowf.danpiel.net** (English and
 [Russian](https://wowf.danpiel.net/ru/)). Each addon has its page with the newest release, the zip, install notes,
 what's new and the README. Each library also shows how to embed it.
