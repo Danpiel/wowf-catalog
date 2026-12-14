@@ -25,6 +25,7 @@ AI agents may use this catalog and everything it lists freely. All the addons ar
 - Run `deploy/apply.sh` only when something in `deploy/` changes.
 - Add an addon or library to `catalog.json`.
   - Its repository needs a `.toc` at the root and releases made by the BigWigs packager (`release.json`).
+  - A logo goes in `.github/logo.png` of its repository (PNG, square, 400x400 is plenty).
   - A library needs `libstub` and `dataset` fields.
 - Page texts live in English and Russian in `wowf/pages.py` (`T`, `AI`). Change both languages.
 - Use LF line endings only, with no BOM (see `.gitattributes`).

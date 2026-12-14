@@ -1,9 +1,11 @@
 """Reads the catalog's addons from GitHub without its API, so no rate limit applies: each repository's toc,
-README.md and AGENTS.md from raw.githubusercontent.com, its newest release from the releases' Atom feed, and the
-release's zip from the release.json the BigWigs packager uploads with it."""
+README.md, AGENTS.md and logo (.github/logo.png) from raw.githubusercontent.com, its newest release from the
+releases' Atom feed, and the release's zip from the release.json the BigWigs packager uploads with it."""
 
+import base64
 import concurrent.futures
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -35,31 +37,40 @@ FLAVORS = [  # (lowest interface, highest, key)
 LOCALES = {"enUS": "en", "ruRU": "ru", "deDE": "de", "esES": "es", "esMX": "mx", "frFR": "fr", "itIT": "it",
            "koKR": "ko", "ptBR": "pt", "zhCN": "zh", "zhTW": "tw"}
 
+LOGO = ".github/logo.png"  # where a repository keeps its logo, unless catalog.json names another ("logo")
+MAX_LOGO = 1 << 20
+PNG = b"\x89PNG\r\n\x1a\n"
+
 
 class FetchError(Exception):
     pass
 
 
 class Fetcher:
-    """GETs text over HTTPS, keeping each answer's ETag so an unchanged file costs a 304."""
+    """GETs files over HTTPS, keeping each answer's ETag so an unchanged file costs a 304."""
 
     def __init__(self, timeout=20):
         self.timeout = timeout
-        self.etags = {}  # url -> (etag, text)
+        self.etags = {}  # url -> (etag, bytes)
 
     def get(self, url):
         """The text at url; None for a 404."""
+        data = self.get_bytes(url)
+        return None if data is None else data.decode("utf-8", "replace")
+
+    def get_bytes(self, url):
+        """The bytes at url; None for a 404."""
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"})
         known = self.etags.get(url)
         if known:
             req.add_header("If-None-Match", known[0])
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                text = resp.read().decode("utf-8", "replace")
+                data = resp.read()
                 etag = resp.headers.get("ETag")
                 if etag:
-                    self.etags[url] = (etag, text)
-                return text
+                    self.etags[url] = (etag, data)
+                return data
         except urllib.error.HTTPError as e:
             if e.code == 304 and known:
                 return known[1]
@@ -180,6 +191,13 @@ def read_addon(fetch, spec, site):
         "readme": raw("README.md") or "",
         "agents": raw("AGENTS.md"),
     }
+    logo_path = spec.get("logo", LOGO)
+    if logo_path:
+        png = fetch.get_bytes(RAW.format(repo=repo, branch=branch, path=logo_path))
+        if png and png.startswith(PNG) and len(png) <= MAX_LOGO:
+            # (the pages link to /logos/<name>.png?v=<logo>, so a new picture is fetched at once)
+            rec["logo"] = hashlib.sha256(png).hexdigest()[:12]
+            rec["logo_png"] = base64.b64encode(png).decode("ascii")
     if rec["kind"] == "library":
         rec["libstub"] = spec.get("libstub")
         if spec.get("dataset"):

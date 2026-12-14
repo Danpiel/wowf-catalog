@@ -1,6 +1,7 @@
 """Offline tests: the markdown, the pages, the MCP server and the HTTP routes, over tests/fixture/snapshot.json
 (three addons as GitHub had them, READMEs cut short). Run: python3 -m unittest discover -s tests"""
 
+import base64
 import gzip
 import http.client
 import json
@@ -13,6 +14,25 @@ from wowf.markup import clean_html, html_to_text, markdown
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SNAPSHOT = sources.load_json(os.path.join(HERE, "fixture", "snapshot.json"))
+
+
+def tiny_png():
+    """A 1x1 PNG, made here."""
+    import struct
+    import zlib
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    return (sources.PNG + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"\x00\xe6\xb8\x5c\xff")) + chunk(b"IEND", b""))
+
+
+LOGO = tiny_png()
+# (the fixture was read before the catalog took logos: dMouseOverCasts gets one here, the others stay without)
+for _a in SNAPSHOT["addons"]:
+    if _a["name"] == "dMouseOverCasts":
+        _a["logo"] = "0123456789ab"
+        _a["logo_png"] = base64.b64encode(LOGO).decode("ascii")
 
 
 class Markup(unittest.TestCase):
@@ -70,6 +90,26 @@ class Sources(unittest.TestCase):
         self.assertEqual(rel["notes_html"], "<ul><li>x</li></ul>")
         self.assertIsNone(sources.parse_atom("not xml"))
 
+    def test_logo(self):
+        class Repo:
+            def __init__(self, logo):
+                self.logo = logo
+
+            def get(self, url):
+                if url.endswith(".toc"):
+                    return "## Interface: 16001\n## Title: X\n## Version: 1.0\n"
+                return None
+
+            def get_bytes(self, url):
+                return self.logo if url.endswith("/main/.github/logo.png") else None
+        spec = {"name": "X", "repo": "Danpiel/X", "branch": "main"}
+        rec = sources.read_addon(Repo(LOGO), spec, SNAPSHOT["site"])
+        self.assertEqual(base64.b64decode(rec["logo_png"]), LOGO)
+        self.assertEqual(len(rec["logo"]), 12)
+        for bad in (None, b"<html>not a png</html>", sources.PNG + b"\x00" * sources.MAX_LOGO):
+            self.assertNotIn("logo", sources.read_addon(Repo(bad), spec, SNAPSHOT["site"]))
+        self.assertNotIn("logo", sources.read_addon(Repo(LOGO), dict(spec, logo=False), SNAPSHOT["site"]))
+
     def test_build_keeps_old_records(self):
         class Down:
             def get(self, url):
@@ -87,6 +127,24 @@ class Pages(unittest.TestCase):
             for a in SNAPSHOT["addons"]:
                 self.assertIn(">%s</a></h3>" % a["name"], out)
         self.assertIn("Аддоны", pages.index_page(SNAPSHOT, "ru"))
+
+    def test_logos(self):
+        out = pages.index_page(SNAPSHOT, "en")
+        self.assertIn('<img class="logo" src="/logos/dMouseOverCasts.png?v=0123456789ab"', out)
+        self.assertIn('<span class="logo none" aria-hidden="true">G</span>', out)  # GearSetImprover has none
+        self.assertIn('<span class="logo none" aria-hidden="true">F</span>',
+                      pages.card({"name": "sFilter", "kind": "addon", "github": "g"}, "en"))
+        self.assertIn('<p class="ver"><span class="v">2.1.1</span><span class="when">', out)
+        mo = mcp.find(SNAPSHOT, "dMouseOverCasts")
+        page = pages.addon_page(SNAPSHOT, mo, "en")
+        self.assertIn('<img class="logo big" src="/logos/dMouseOverCasts.png?v=0123456789ab"', page)
+        self.assertIn('<meta property="og:image" content="https://wowf.danpiel.net/logos/dMouseOverCasts.png?v=0123456789ab">', page)
+        cat = pages.catalog_json(SNAPSHOT)
+        for a in cat["addons"]:
+            self.assertNotIn("logo_png", a)
+        self.assertEqual(cat["addons"][0]["logo"], "https://wowf.danpiel.net/logos/dMouseOverCasts.png?v=0123456789ab")
+        self.assertIsNone(cat["addons"][1]["logo"])
+        self.assertIn("- **Logo:** https://wowf.danpiel.net/logos/dMouseOverCasts.png", pages.addon_markdown(SNAPSHOT, mo))
 
     def test_addon_pages(self):
         for a in SNAPSHOT["addons"]:
@@ -214,6 +272,18 @@ class Http(unittest.TestCase):
             self.assertEqual(r.status, 404, path)
         r, _ = self.req("GET", "/")
         self.assertIn("Content-Security-Policy", dict(r.getheaders()))
+
+    def test_logo(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("GET", "/logos/dMouseOverCasts.png?v=0123456789ab", headers={"Accept-Encoding": "gzip"})
+        r = c.getresponse()
+        data = r.read()
+        c.close()
+        self.assertEqual((r.status, r.getheader("Content-Type"), r.getheader("Content-Encoding")), (200, "image/png", None))
+        self.assertEqual(data, LOGO)
+        for path in ("/logos/GearSetImprover.png", "/logos/nope.png", "/logos/dmouseovercasts.png", "/logos/dMouseOverCasts.gif"):
+            r, _ = self.req("GET", path)
+            self.assertEqual(r.status, 404, path)
 
     def test_mcp(self):
         body = json.dumps(rpc("tools/call", {"name": "get_addon", "arguments": {"name": "dMouseOverCasts", "readme": False}}))

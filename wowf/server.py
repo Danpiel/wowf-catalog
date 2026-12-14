@@ -7,6 +7,7 @@ The port is opened with SO_REUSEPORT, so a newer copy can start beside the runni
 (deploy/launcher.py). With WOWF_READY_FILE set, the server writes that file once it has a snapshot and listens."""
 
 import argparse
+import base64
 import gzip
 import json
 import os
@@ -100,7 +101,8 @@ class Handler(BaseHTTPRequestHandler):
         else:
             headers["Access-Control-Allow-Origin"] = "*"
         headers.update(extra or {})
-        if body and len(body) > 1024 and "gzip" in (self.headers.get("Accept-Encoding") or ""):
+        packed = ctype.startswith("image/") and ctype != "image/svg+xml"  # (PNGs don't get smaller)
+        if body and len(body) > 1024 and not packed and "gzip" in (self.headers.get("Accept-Encoding") or ""):
             body = gzip.compress(body, 6)
             headers["Content-Encoding"] = "gzip"
             headers["Vary"] = "Accept-Encoding"
@@ -132,6 +134,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(503, "The catalog is starting.\n", "text/plain; charset=utf-8", {"Retry-After": "10"}, "no-store")
         if path.startswith("/static/"):
             return self.static(path[len("/static/"):])
+        if path.startswith("/logos/") and path.endswith(".png"):
+            return self.logo(snap, path[len("/logos/"):-len(".png")])
         if path == "/mcp":
             return self.send(405, json.dumps({"error": "POST JSON-RPC messages here (MCP Streamable HTTP)"}),
                              "application/json", {"Allow": "POST, OPTIONS"}, "no-store")
@@ -195,6 +199,15 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             return self.not_found()
         self.send(200, data, types[ext], cache="public, max-age=86400")
+
+    def logo(self, snap, name):
+        """An addon's logo, as the last read of its repository had it."""
+        addon = mcp.find(snap, name)
+        if not addon or addon["name"] != name or not addon.get("logo_png"):
+            return self.not_found()
+        data = self.store.get(("logo", name), lambda s: base64.b64decode(addon["logo_png"]))
+        # (the pages ask for /logos/<name>.png?v=<hash>: a new logo has a new address)
+        self.send(200, data, "image/png", {"ETag": '"%s"' % addon.get("logo", "")}, cache="public, max-age=86400")
 
     def do_OPTIONS(self):
         if urlsplit(self.path).path != "/mcp":

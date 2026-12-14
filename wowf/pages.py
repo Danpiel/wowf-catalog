@@ -125,6 +125,24 @@ def sentence(text):
     return text if not text or text[-1] in ".!?…" else text + "."
 
 
+def logo_url(addon, base=""):
+    """Where the catalog serves the addon's logo (its hash in the query, so a new one is fetched at once); None for
+    an addon without one."""
+    if not addon.get("logo"):
+        return None
+    return "%s/logos/%s.png?v=%s" % (base.rstrip("/"), addon["name"], addon["logo"])
+
+
+def logo(addon, size, cls="logo"):
+    """The addon's logo, or a tile with its initial for an addon without one."""
+    url = logo_url(addon)
+    if url:
+        return '<img class="%s" src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async">' % (
+            cls, esc(url), size, size)
+    initial = next((c for c in addon["name"] if c.isupper()), addon["name"][:1]).upper()  # sFilter: F
+    return '<span class="%s none" aria-hidden="true">%s</span>' % (cls, esc(initial))
+
+
 def tags(addon, lang):
     t = T[lang]
     items = ['<li class="tag kind-%s">%s</li>' % (esc(addon["kind"]), esc(t["kind"].get(addon["kind"], addon["kind"])))]
@@ -204,16 +222,17 @@ def card(addon, lang):
                       [t["flavors"].get(f, f) for f in addon.get("flavors", [])]).lower()
     version = addon.get("version") or ""
     when = date_text(addon.get("released"), lang)
-    meta = esc(version) + (' <span class="when">· %s</span>' % esc(when) if when else "")
+    # the version and the date each stay whole and go under the name, onto two lines when the card is narrow
+    meta = '<span class="v">%s</span>' % esc(version) + ('<span class="when">%s</span>' % esc(when) if when else "")
     if not addon.get("download"):
-        meta = esc(t["no_release"])
+        meta = '<span class="when">%s</span>' % esc(t["no_release"])
     return """<article class="card" data-search="{search}">
-<header><h3><a href="{prefix}/addons/{name}">{name}</a></h3><span class="ver">{meta}</span></header>
+<header><a class="logo-link" href="{prefix}/addons/{name}" tabindex="-1" aria-hidden="true">{logo}</a><div class="head"><h3><a href="{prefix}/addons/{name}">{name}</a></h3><p class="ver">{meta}</p></div></header>
 <p class="notes">{notes}</p>
 {tags}
 {actions}
-</article>""".format(search=esc(search), prefix=prefix(lang), name=esc(addon["name"]), meta=meta, notes=esc(notes),
-                     tags=tags(addon, lang), actions=actions(addon, lang, details=True))
+</article>""".format(search=esc(search), prefix=prefix(lang), name=esc(addon["name"]), logo=logo(addon, 64), meta=meta,
+                     notes=esc(notes), tags=tags(addon, lang), actions=actions(addon, lang, details=True))
 
 
 def index_page(snapshot, lang):
@@ -302,15 +321,16 @@ def addon_page(snapshot, addon, lang):
             esc(t["readme"]), markdown(addon["readme"], addon["repo"], addon.get("branch", "main"), shift=1)))
     body = """<nav class="crumbs"><a href="{prefix}/">← {all}</a></nav>
 <section class="hero addon">
-<h1>{name}</h1>
+<div class="title">{logo}<h1>{name}</h1></div>
 <p class="lead">{notes}</p>
 {fork}
 {tags}
 <dl class="facts">{facts}</dl>
 {actions}
 </section>
-{sections}""".format(prefix=prefix(lang), all=esc(t["all"]), name=esc(addon["name"]), notes=esc(notes), fork=fork,
-                     tags=tags(addon, lang), facts="".join("<div><dt>%s</dt><dd>%s</dd></div>" % (esc(k), v) for k, v in facts),
+{sections}""".format(prefix=prefix(lang), all=esc(t["all"]), logo=logo(addon, 96, "logo big"), name=esc(addon["name"]),
+                     notes=esc(notes), fork=fork, tags=tags(addon, lang),
+                     facts="".join("<div><dt>%s</dt><dd>%s</dd></div>" % (esc(k), v) for k, v in facts),
                      actions=actions(addon, lang), sections="\n".join(sections))
     ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": addon["name"],
           "description": notes_of(addon, "en"), "applicationCategory": "GameApplication",
@@ -322,8 +342,13 @@ def addon_page(snapshot, addon, lang):
         ld["downloadUrl"] = addon["download"]
     if addon.get("license"):
         ld["license"] = addon["license"]
+    image = logo_url(addon, site["url"])
+    if image:
+        ld["image"] = image
     head = json_ld(ld) + '<link rel="alternate" type="text/markdown" href="/addons/%s.md"><link rel="alternate" ' \
                          'type="application/json" href="/addons/%s.json">' % (esc(addon["name"]), esc(addon["name"]))
+    if image:
+        head += '<meta property="og:image" content="%s">' % esc(image)
     return layout(snapshot, lang, "/addons/" + addon["name"], addon["name"], body, description=notes, head=head)
 
 
@@ -412,8 +437,9 @@ def ai_page(snapshot, lang):
 
 def addon_summary(addon, site_url):
     """An addon without its long texts, with the catalog's links to it."""
-    out = {k: v for k, v in addon.items() if k not in ("readme", "agents", "release_notes_html")}
+    out = {k: v for k, v in addon.items() if k not in ("readme", "agents", "release_notes_html", "logo_png")}
     base = site_url.rstrip("/")
+    out["logo"] = logo_url(addon, base)
     out["page"] = "%s/addons/%s" % (base, addon["name"])
     out["markdown"] = "%s/addons/%s.md" % (base, addon["name"])
     out["json"] = "%s/addons/%s.json" % (base, addon["name"])
@@ -450,7 +476,7 @@ def addon_markdown(snapshot, addon, readme=True):
              ("Download", addon.get("download") or "no release yet"), ("GitHub", addon["github"]),
              ("CurseForge", addon.get("curseforge")), ("Licence", addon.get("license")),
              ("Author", addon.get("author")), ("LibStub", addon.get("libstub")),
-             ("Dataset (JSON)", addon.get("dataset")),
+             ("Dataset (JSON)", addon.get("dataset")), ("Logo", logo_url(addon, site["url"])),
              ("Catalog page", "%s/addons/%s" % (site["url"].rstrip("/"), addon["name"]))]
     lines += ["- **%s:** %s" % (k, v) for k, v in facts if v]
     lines += ["", "## Install", "",

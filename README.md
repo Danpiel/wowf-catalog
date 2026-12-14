@@ -27,7 +27,7 @@ claude mcp add --transport http wowf https://wowf.danpiel.net/mcp
 [`catalog.json`](catalog.json) lists the GitHub repositories. The server (`wowf/`, Python standard library only)
 reads each one again every ten minutes, without the GitHub API and without a token:
 
-- the `.toc`, README.md, AGENTS.md and LICENSE from raw.githubusercontent.com;
+- the `.toc`, README.md, AGENTS.md, LICENSE and the logo `.github/logo.png` (a PNG up to 1 MB; `"logo"` in `catalog.json` names another path, `false` none) from raw.githubusercontent.com. The site serves the logo itself at `/logos/<name>.png`, and an addon without one gets a tile with its initial;
 - the newest release from the repository's `releases.atom`;
 - the zip's name from the `release.json` that the BigWigs packager attaches to each release.
 
