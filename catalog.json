@@ -1,0 +1,68 @@
+{
+  "site": {
+    "title": "Danpiel's WoW Forever addons",
+    "url": "https://wowf.danpiel.net",
+    "author": "Danpiel",
+    "github": "https://github.com/Danpiel",
+    "source": "https://github.com/Danpiel/wowf-catalog",
+    "forever_addons": "https://addons.danpiel.net"
+  },
+  "addons": [
+    {
+      "name": "dLootTable",
+      "repo": "Danpiel/dLootTable",
+      "branch": "main",
+      "kind": "addon"
+    },
+    {
+      "name": "dMouseOverCasts",
+      "repo": "Danpiel/dMouseOverCasts",
+      "branch": "master",
+      "kind": "addon"
+    },
+    {
+      "name": "dOutfits",
+      "repo": "Danpiel/dOutfits",
+      "branch": "master",
+      "kind": "addon"
+    },
+    {
+      "name": "sFilter",
+      "repo": "Danpiel/sFilter",
+      "branch": "master",
+      "kind": "addon"
+    },
+    {
+      "name": "GearSetImprover",
+      "repo": "Danpiel/GearSetImprover-Forever",
+      "branch": "main",
+      "kind": "addon",
+      "fork_of": "GearSetImprover Forever by Yakilo",
+      "curseforge": false
+    },
+    {
+      "name": "LibForeverLoot",
+      "repo": "Danpiel/LibForeverLoot",
+      "branch": "main",
+      "kind": "library",
+      "libstub": "LibForeverLoot-1.0",
+      "dataset": "dataset/forever-loot.json"
+    },
+    {
+      "name": "LibForeverProfessions",
+      "repo": "Danpiel/LibForeverProfessions",
+      "branch": "main",
+      "kind": "library",
+      "libstub": "LibForeverProfessions-1.0",
+      "dataset": "dataset/forever-professions.json"
+    },
+    {
+      "name": "LibForeverFactions",
+      "repo": "Danpiel/LibForeverFactions",
+      "branch": "main",
+      "kind": "library",
+      "libstub": "LibForeverFactions-1.0",
+      "dataset": "dataset/forever-factions.json"
+    }
+  ]
+}

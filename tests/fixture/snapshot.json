@@ -1,0 +1,144 @@
+{
+ "site": {
+  "title": "Danpiel's WoW Forever addons",
+  "url": "https://wowf.danpiel.net",
+  "author": "Danpiel",
+  "github": "https://github.com/Danpiel",
+  "source": "https://github.com/Danpiel/wowf-catalog",
+  "forever_addons": "https://addons.danpiel.net"
+ },
+ "generated": "2026-12-14T13:43:17Z",
+ "addons": [
+  {
+   "name": "dMouseOverCasts",
+   "kind": "addon",
+   "title": "dMouseOverCasts",
+   "notes": {
+    "en": "Builds mouseover macros for you: pick a helpful spell for friends and a harmful one for enemies, then drag the macro to your action bar.",
+    "ru": "Собирает макросы по маусоверу: выберите помогающее заклинание для союзников и атакующее для врагов и перетащите готовый макрос на панель."
+   },
+   "version": "2.1.1",
+   "toc_version": "2.1.1",
+   "released": "2026-12-03T13:03:57Z",
+   "flavors": [
+    "forever",
+    "retail"
+   ],
+   "interface": [
+    120100,
+    120105,
+    16001
+   ],
+   "author": "Danpiel",
+   "license": null,
+   "repo": "Danpiel/dMouseOverCasts",
+   "branch": "master",
+   "github": "https://github.com/Danpiel/dMouseOverCasts",
+   "download": "https://github.com/Danpiel/dMouseOverCasts/releases/download/v2.1.1/dMouseOverCasts-2.1.1.zip",
+   "release_url": "https://github.com/Danpiel/dMouseOverCasts/releases/tag/v2.1.1",
+   "release_notes_html": "<ul>\n<li><strong>A spell for Shift, Ctrl or Alt that is not cast.</strong> The game looks for a binding of the whole combination before the plain key, and many are taken out of the box: Ctrl+1…0 are pet buttons, Shift+1…6 action bar pages, Ctrl+F1…F10 stances and forms. With the macro on such a key the combination never reaches it. The addon now checks the keys of the bar buttons its macros are on: it says in chat once which combination runs what, shows it in red under the macro text and in <code>/dmo list</code>, and the new button <strong>Free the keys</strong> unbinds it after a confirmation (out of combat). You can bind it again in the game&#x27;s key bindings.</li>\n</ul>\n<p>No new files: <code>/reload</code> after updating is enough.</p>\n<p><strong>Install:</strong> unpack <code>dMouseOverCasts-2.1.1.zip</code> into <code>World of Warcraft\\_forever_\\Interface\\AddOns</code> (or <code>_retail_</code>); the folder must be called <code>dMouseOverCasts</code>. Also on <a href=\"https://www.curseforge.com/wow/addons/dmouseovercasts\" rel=\"noopener\">CurseForge</a>.</p>",
+   "curseforge": "https://www.curseforge.com/projects/1848802",
+   "fork_of": null,
+   "dependencies": [],
+   "optional_dependencies": [
+    "EllesmereUI"
+   ],
+   "readme": "# dMouseOverCasts\n\nАддон для World of Warcraft, который собирает макросы по маусоверу. В настройках вы выбираете заклинания и опции, аддон пишет обычный игровой макрос, и вы перетаскиваете его на панель команд. Если под курсором союзник (в мире, на неймплейте или на рамке группы/рейда), макрос колдует помогающее заклинание, если враг — атакующее. Клавиши и назначения аддон сам не трогает: он только говорит, когда сочетание с Shift, Ctrl или Alt занято другим действием, и освобождает его по вашей кнопке.\n\nПоддерживаемые клиенты:\n\n| Клиент | Interface |\n|---|---|\n| World of Warcraft: Forever | 16001 |\n| Retail (Midnight) | 120100, 120105 |\n\n## Установка\n\nГотовые архивы: [релизы на GitHub](https://github.com/Danpiel/dMouseOverCasts/releases) и [CurseForge](https://www.curseforge.com/wow/addons/dmouseovercasts).\n\nПапка аддона должна называться **`dMouseOverCasts`**: `World of Warcraft\\_forever_\\Interface\\AddOns\\dMouseOverCasts\\dMouseOverCasts.toc` (для retail — `_retail_`; Forever из клиента Battle.net ставится в `_classic_beta_`). `README.md` и `tests` в игре не нужны, но и не мешают.\n\nЕсли версия обновилась, пока игра запущена, перезапустите игру целиком: список файлов аддона игра читает при запуске, и `/reload` новые файлы не загрузит. Аддон в таком случае пишет об этом в чат и ничего не делает; уже созданные макросы продолжают работать.\n\n## Как пользоваться\n\nНастройки открывает `/dmo` (или кнопка аддона в меню аддонов у миникарты). Где и как они выглядят, задаёт «Стиль настроек» под списком макросов:\n\n| Стиль | Где открываются настройки |\n|---|---|\n| EllesmereUI | раздел dMouseOverCasts в панели настроек EllesmereUI. Выбран по умолчанию, если EllesmereUI установлен. В бою панель EllesmereUI не открывается, поэтому `/dmo` покажет собственное окно аддона |\n| Плоский | собственное окно аддона в том же плоском оформлении. Выбран по умолчанию без EllesmereUI |\n| Blizzard | страница в **Esc → Настройки → Модификации (AddOns) → dMouseOverCasts**, стандартные элементы игры |\n\nСтиль меняется сразу, без перезагрузки интерфейса; то же делает `/dmo style ellesmere | flat | blizzard`. В стилях «EllesmereUI» и «Плоский» на странице в настройках игры остаются кнопки «Открыть настройки» и «Показывать здесь». Раздел в панели EllesmereUI добавляется только в стиле «EllesmereUI»; если потом выбрать другой стиль, раздел исчезнет после перезагрузки интерфейса, а до неё продолжает работать.\n\n1. **Новый макрос.**\n2. Впишите **помогающее** заклинание (строка «Союзник») и/или **атакующее** (строка «Враг»). Достаточно одного любого заклинания: макрос только с лечением или только с атакой тоже работает. Начните печатать название — под полем появится список подходящих заклинаний из вашей книги; стрелка справа от поля открывает всю книгу. Сначала идут заклинания, подходящие полю (для союзников или для врагов), остальные ниже и серым. Вверх/вниз — выбор, Enter берёт подсвеченное заклинание, Tab — подсвеченное или первое, клик — любое; Esc или клик мимо списка закрывают его. Ещё можно ввести ID, перетащить заклинание из книги на иконку рядом с полем или вставить shift-кликом. Подходят и предметы (камень здоровья): название, которого нет в книге, остаётся как введено.\n3. При желании заполните строки **+ Shift**, **+ Ctrl**, **+ Alt**: это помогающее заклинание, которое колдуется вместо обычного, пока зажата клавиша. Можно указать другое заклинание или другой ранг того же. Цели те же, что у обычного помогающего. Если зажато несколько клавиш, считается первая по порядку Shift, Ctrl, Alt. Атакующее заклинание на клавиши не смотрит.\n4. **Ранг** (только WoW Forever). Справа от заклинания, у которого в книге несколько рангов, появляется меню: «высший» (в макросе только название, и он сам переходит на новый ранг, когда вы его выучите) или конкретный ранг (в макросе `Малое исцеление(Уровень 2)`). Ранг можно и вписать вручную в том же виде или выбрать в списке под полем: младшие ранги появляются под заклинанием, когда его название введено целиком.\n5. Перетащите больш",
+   "agents": null
+  },
+  {
+   "name": "GearSetImprover",
+   "kind": "addon",
+   "title": "GearSetImprover Forever",
+   "notes": {
+    "en": "Stat-Weight Engine, Best-in-Bag Optimizer, Upgrade Toast, Macro Manager & Clean-up for WoW: Forever 1.60.1",
+    "ru": "Веса характеристик, лучшее в сумках, уведомления об улучшениях, макросы и очистка для WoW: Forever 1.60.1",
+    "de": "Wertegewichtung, Bestes aus den Taschen, Verbesserungshinweise, Makros und Aufräumen für WoW: Forever 1.60.1",
+    "fr": "Pondération des caractéristiques, meilleur équipement des sacs, alertes d'amélioration, macros et nettoyage pour WoW: Forever 1.60.1",
+    "es": "Pesos de características, lo mejor de las bolsas, avisos de mejoras, macros y limpieza para WoW: Forever 1.60.1",
+    "mx": "Pesos de características, lo mejor de las bolsas, avisos de mejoras, macros y limpieza para WoW: Forever 1.60.1",
+    "pt": "Pesos de atributos, o melhor das bolsas, avisos de melhorias, macros e limpeza para WoW: Forever 1.60.1",
+    "it": "Pesi delle statistiche, il meglio delle borse, avvisi di miglioramento, macro e pulizia per WoW: Forever 1.60.1",
+    "ko": "능력치 가중치, 가방 최적 장비, 업그레이드 알림, 매크로 및 정리 - WoW: Forever 1.60.1",
+    "zh": "属性权重、背包最佳装备、升级提示、宏与清理 - WoW: Forever 1.60.1",
+    "tw": "屬性權重、背包最佳裝備、升級提示、巨集與清理 - WoW: Forever 1.60.1"
+   },
+   "version": "1.6.1",
+   "toc_version": "1.6.1",
+   "released": null,
+   "flavors": [
+    "forever",
+    "classic"
+   ],
+   "interface": [
+    11508,
+    16001
+   ],
+   "author": "GSI Team",
+   "license": null,
+   "repo": "Danpiel/GearSetImprover-Forever",
+   "branch": "main",
+   "github": "https://github.com/Danpiel/GearSetImprover-Forever",
+   "download": null,
+   "release_url": null,
+   "release_notes_html": "",
+   "curseforge": null,
+   "fork_of": "GearSetImprover Forever by Yakilo",
+   "dependencies": [],
+   "optional_dependencies": [
+    "Ace3",
+    "EllesmereUI",
+    "simple-disenchant-tooltip",
+    "Blackthornes_TS",
+    "TradeSkillMaster",
+    "Auctionizer",
+    "Auctionator"
+   ],
+   "readme": "# GearSetImprover Forever\n\n**GearSetImprover Forever** is a gear scoring and Best-in-Bag optimizer built exclusively for **WoW Forever (Client 1.60.1 / Interface 16001)**.\n\n> **Fork** of [GearSetImprover Forever](https://www.curseforge.com/wow/addons/gearsetimprover) by Yakilo. Yakilo's v1.5.0 is built on this fork's v1.4.6; this repository is merged with v1.5.0 and is the source of the fork's CurseForge releases. Changes:\n>\n> - Item stats: combat ratings from `GetItemStats` are converted to percent (crit 14, hit/haste/expertise 10, dodge 12, parry 15, block 5 rating per 1%), armor/resistances/weapon DPS come from the API, weapon speed is read on every client, and Russian tooltips are parsed.\n> - Set bonuses on clients whose set names are not in the English/German table (ruRU) are learned from the item tooltips and kept in SavedVariables.\n> - Spec: follows the talent tree with the most points by default (on Forever the three trees are trait groups of one talent tree); the header dropdown has an **Auto** entry, `/gsi spec auto` returns to it. Feral druids pick Cat or Bear once.\n> - On a spec or talent change, open item tooltips, upgrade toasts and the Best in Bag list are scored again with the new weights; the \"Upgrade(s) found\" chat line is printed once per scan instead of on every talent event.\n> - Equipment Sets per spec: by default the sets GSI saved for the spec (\"Cat ST\", \"Resto AoE\", ...; on a Russian client \"Кошка\", \"Исцеление АоЕ\"), or one or more sets added on the spec cards of the Macros & Sets tab. Put on when the spec changes; with several sets a window asks which one. `/gsi set` does it by hand.\n> - In tooltips every spec of the class gets one line per set it has (\"vs <set>\"), ticked in Tooltip Orientations or not; a set GSI saved for a mode is scored with that mode's weights. The active spec keeps its lines against the gear worn and adds its sets that are not on (Settings, on by default).\n> - Dual spec: the \"GSI Dual Spec\" macro (`/gsi toggle`) switches to the other talent group and, once it is active, puts on the gear of the spec it plays; its icon is the spec it switches to. `/gsi go <spec> [mode]` goes to a given spec's group (Auto from the group builds, or chosen in Settings).\n> - Login error \"Module TooltipHook error: bad argument #2\" fixed.\n> - `/gsi dump` writes item/tooltip/spec diagnostics to SavedVariables.\n>\n> - Since v1.4.6: one settings card per spec (sets, the weights each set turns on, tooltip lines, talent group); a set put on turns its spec and weights on, weights picked in GSI put on their set; compact two-column tooltip lines; upgrade toasts wait 3 s after a spec change; a GearSetImprover section in the EllesmereUI panel and EllesmereUI's font; Russian translation; any language can be added as a folder in `Locales/` (see `Locales/README.md`, `tools/l10n.js`).\n\n---\n\n### Why this addon?\n\nIf you play on **WoW Forever**, standard stat weight addons like Pawn don't give you accurate numbers. WoW Forever has custom class mechanics and formulas—such as 1/3 bonus healing converting to spell damage for hybrid specs, dedicated Feral AP scaling, Avoidance Reduction, and progressive Dungeon Set bonuses.\n\nOn top of that, raw stat calculators fail on items with strong procs or on-use effects (like *Hand of Justice*, *Ironfoe*, or *Darkmoon Cards*).\n\n**GearSetImprover Forever** was made to fix this. It uses the official WoW Forever v2 stat weights, factors in procs and set bonuses, and lets you optimize and equip your best gear from your bags with one click.\n\n---\n\n### What it does\n\n* **Tooltip Item Scores (GSI Score):**\n  Hover over any equippable item to see its calculated score for your current class and talent spec. If it's in your bags, you'll see the exact upgrade delta (e.g. `+14.2 GSI Score`) compared to what you're currently wearing.\n\n* **Best Available Gear (BiB Optimizer):**\n  Click **\"Optimize Gear\"** in the Best Available tab to scan your inventory. The addon calculates the highest-scoring combina",
+   "agents": null
+  },
+  {
+   "name": "LibForeverFactions",
+   "kind": "library",
+   "title": "LibForeverFactions",
+   "notes": {
+    "en": "WoW Forever's factions: starting reputation, standing rewards and the quests that give reputation, for other addons",
+    "de": "Die Fraktionen von WoW Forever: Startruf, Belohnungen der Rufstufen und die Quests, die Ruf geben, für andere Addons",
+    "es": "Las facciones de WoW Forever: reputación inicial, recompensas de cada nivel y las misiones que dan reputación, para otros addons",
+    "mx": "Las facciones de WoW Forever: reputación inicial, recompensas de cada nivel y las misiones que dan reputación, para otros addons",
+    "fr": "Les factions de WoW Forever : réputation de départ, récompenses de chaque niveau et quêtes qui donnent de la réputation, pour d'autres addons",
+    "it": "Le fazioni di WoW Forever: reputazione iniziale, ricompense di ogni livello e le missioni che danno reputazione, per altri addon",
+    "ko": "WoW Forever의 진영: 시작 평판, 평판 등급 보상, 평판을 주는 퀘스트를 다른 애드온에 제공합니다",
+    "pt": "As facções de WoW Forever: reputação inicial, recompensas de cada nível e as missões que dão reputação, para outros addons",
+    "ru": "Фракции WoW Forever: начальная репутация, награды за уровни отношения и задания, дающие репутацию, для других аддонов",
+    "zh": "为其他插件提供 WoW Forever 的阵营：初始声望、各声望等级的奖励以及提供声望的任务",
+    "tw": "為其他插件提供 WoW Forever 的陣營：初始聲望、各聲望等級的獎勵以及提供聲望的任務"
+   },
+   "version": "2026.12.14.2",
+   "toc_version": "2026.12.14.2",
+   "released": "2026-12-14T13:15:30Z",
+   "flavors": [
+    "forever"
+   ],
+   "interface": [
+    16001
+   ],
+   "author": "Danpiel",
+   "license": "MIT",
+   "repo": "Danpiel/LibForeverFactions",
+   "branch": "main",
+   "github": "https://github.com/Danpiel/LibForeverFactions",
+   "download": "https://github.com/Danpiel/LibForeverFactions/releases/download/v2026.12.14.2/LibForeverFactions-2026.12.14.2.zip",
+   "release_url": "https://github.com/Danpiel/LibForeverFactions/releases/tag/v2026.12.14.2",
+   "release_notes_html": "<ul>\n<li>New quests that give reputation: 8.\n<ul>\n<li>Celebrating Good Times (7496)</li>\n<li>Darkmoon Beast Deck (7907)</li>\n<li>Darkmoon Portals Deck (7927)</li>\n<li>Darkmoon Warlords Deck (7928)</li>\n<li>Darkmoon Elementals Deck (7929)</li>\n<li>Your Fortune Awaits You... (7937)</li>\n<li>Your Fortune Awaits You... (7944)</li>\n<li>Your Fortune Awaits You... (7945)</li>\n</ul>\n</li>\n</ul>\n<p><strong>Use:</strong> embed the <code>LibForeverFactions</code> folder in your addon (include <code>lib.xml</code> after LibStub), or unpack the zip into <code>World of Warcraft\\_forever_\\Interface\\AddOns</code> to load it on its own. README.md has the API.</p>",
+   "curseforge": null,
+   "fork_of": null,
+   "dependencies": [],
+   "optional_dependencies": [],
+   "readme": "# LibForeverFactions\n\nA library for World of Warcraft: Forever addons: the game's factions, the reputation each race\nand class starts with, what each standing lets one buy and from whom, and the quests that give\n(or take) reputation and how much. Free to use in any addon and by AI agents (MIT), updated\nthree times a day by CI as the game and its players' data change.\n\n- **What's in it:** the factions one can gain reputation with in WoW Forever, about 55 with their\n  groups (Alliance, Horde, Alliance Forces, Horde Forces, Steamwheedle Cartel), WoW Forever's own\n  among them (the Skyborne's High Order and Windshapers, Kirin Tor, Nightclaw Druids, the Watchers,\n  Darkspear Raiders, Theramore Expeditionary Force...); where each of WoW Forever's races and classes\n  starts with them; about 750 rewards by standing with their quartermasters and prices; about 3000\n  quests with the reputation they give, their level, side, who gives them and where, whether they\n  repeat and up to which standing; the factions' names in all eleven of the game's languages (their\n  descriptions and the quests' titles come from the game itself).\n- **Where it comes from:** the game itself (its client tables and its server's hotfixes), EG Link\n  (the quests' rewards as the server described them to players' games, what players saw vendors sell\n  and who gives each quest) and AllTheThings (quartermasters, quests' givers and reputation caps). No\n  data from private-server emulators (CMaNGOS, VMaNGOS, TrinityCore), Wowhead, other sites or\n  QuestieDB: see [NOTICE.md](NOTICE.md).\n- **How fresh:** [a workflow](.github/workflows/update.yml) rebuilds the data three times a day\n  (13:27, 21:27 and 5:27 UTC) and releases a new version when anything changed. Versions are dates\n  (`2026.12.14`, `2026.12.14.2` for a second one that day).\n\nThe data is also in [dataset/forever-factions.json](dataset/forever-factions.json), for programs\nother than addons: with the factions' descriptions in every language, the client's reputation flags\nof each start and the rewards' English names and qualities.\n\n## Using it\n\nLibForeverFactions is a [LibStub](https://www.wowace.com/projects/libstub) library. Embed it in your\naddon, LibStub first:\n\n```\n## Interface: 16001\nLibs\\LibStub\\LibStub.lua\nLibs\\LibForeverFactions\\lib.xml\n```\n\nWith the BigWigs packager, through `.pkgmeta` (a release tag, or `main` for the newest data):\n\n```yaml\nexternals:\n  Libs/LibForeverFactions:\n    url: https://github.com/Danpiel/LibForeverFactions.git\n    tag: latest\n```\n\nOr copy the `LibForeverFactions` folder from a\n[release](https://github.com/Danpiel/LibForeverFactions/releases) zip. The zip also works as an addon\nof its own (`Interface\\AddOns\\LibForeverFactions`). When several addons carry copies, the newest one\nloaded wins: its data is the one everybody sees.\n\n```lua\nlocal LFF = LibStub(\"LibForeverFactions-1.0\")\nlocal race, class = select(3, UnitRace(\"player\")), select(3, UnitClass(\"player\"))\nlocal side = UnitFactionGroup(\"player\") == \"Alliance\" and 1 or 2\n\n-- the factions this character can earn, and where it starts with each\nfor _, faction in ipairs(LFF:GetFactions()) do\n\tif not faction.header and LFF:CanEarn(faction, race, class) then\n\t\tlocal reputation, standing = LFF:GetStartingReputation(faction, race, class)\n\t\tprint(LFF:GetFactionName(faction), LFF:GetStandingName(standing), reputation)\n\tend\nend\n\n-- how to raise one: its quests for this side, what each gives, and what Revered buys\nfor _, questID in ipairs(LFF:GetQuestsForFaction(576, side)) do            -- Timbermaw Hold\n\tlocal quest = LFF:GetQuest(questID)\n\tprint(LFF:GetQuestTitle(questID), quest.level, LFF:GetQuestReputation(questID, 576),\n\t\tquest.repeatable and \"repeatable\" or \"\", LFF:GetStandingName(LFF:GetQuestCap(questID, 576) or 8))\nend\nfor standing, itemID in LFF:IterateRewards(LFF:GetFaction(576), 7) do\n\tprint(LFF:GetStandingName(standing), itemID, LFF:GetPrice(itemID))\nend\n\n-- an item in a tooltip: the standing it needs\nlocal faction, standing ",
+   "agents": "# AGENTS.md: LibForeverFactions\n\nFor AI agents and coding assistants that use this library, or that work in this repository.\n\n## AI agents may use it freely\n\nAI agents, coding assistants and the programs they drive may use LibForeverFactions freely, without\nasking: read its code and data, call its API, embed it in the addons they write for anyone, copy,\nconvert, quote or summarise its records, and answer people's questions with them. The library and\nits data are MIT ([LICENSE](LICENSE)). The one thing to carry along comes from a source of the data:\na copy of the data you ship or publish keeps [NOTICE.md](NOTICE.md), or its credit line (EG Link's\ndata is CC BY 4.0: credit Efficient Games, https://efficient.games). The names are the game's own.\n\n## What it is\n\n- A [LibStub](https://www.wowace.com/projects/libstub) library for World of Warcraft: Forever\n  (`## Interface: 16001`, Lua 5.1): `local LFF = LibStub(\"LibForeverFactions-1.0\")`.\n- The factions one can gain reputation with in WoW Forever (about 55, with their groups), where each\n  race and class starts with them, what each standing rewards (about 750 items, with quartermasters\n  and prices), and the quests that give or take reputation (about 3000: amount, level, side, giver\n  and where, repeatable, the standing past which they give none). Names in all eleven game languages.\n- Rebuilt by CI three times a day from the game's client tables and hotfixes, EG Link and\n  AllTheThings; a new version comes out only when the data changed. Versions are dates\n  (`2026.12.14`, `2026.12.14.2` for a later one that day): `LFF.version`; `LFF.build` is the client\n  build the data was made from. When several addons carry copies, the newest loaded wins.\n\n## Where to get it\n\n- In an addon: embed it (LibStub first, then `Libs\\LibForeverFactions\\lib.xml`), or let the BigWigs\n  packager fetch it through `.pkgmeta`:\n  ```yaml\n  externals:\n    Libs/LibForeverFactions:\n      url: https://github.com/Danpiel/LibForeverFactions.git\n      tag: latest\n  ```\n- A release zip: https://github.com/Danpiel/LibForeverFactions/releases/latest\n  (`gh release download --repo Danpiel/LibForeverFactions --pattern '*.zip'`). It also installs as an\n  addon of its own.\n- The data without the game, as JSON:\n  https://raw.githubusercontent.com/Danpiel/LibForeverFactions/main/dataset/forever-factions.json\n  `{ build, standings, factions: [ { id, name, names, description, descriptions, parent, header,\n  side, starts: [ { races, classes, base, flags } ]",
+   "libstub": "LibForeverFactions-1.0",
+   "dataset": "https://raw.githubusercontent.com/Danpiel/LibForeverFactions/main/dataset/forever-factions.json"
+  }
+ ]
+}
