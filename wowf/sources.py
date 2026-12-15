@@ -1,6 +1,7 @@
-"""Reads the catalog's addons from GitHub without its API, so no rate limit applies: each repository's toc,
+"""Reads the catalog's GitHub-tracked addons without GitHub's API, so no rate limit applies: each repository's toc,
 README.md, AGENTS.md and logo (.github/logo.png) from raw.githubusercontent.com, its newest release from the
-releases' Atom feed, and the release's zip from the release.json the BigWigs packager uploads with it."""
+releases' Atom feed, and the release's zip from the release.json the BigWigs packager uploads with it. Also reads the
+newest release of the Forever Addons program from its download site (latest.json), for the /app page."""
 
 import base64
 import concurrent.futures
@@ -20,8 +21,14 @@ from .markup import clean_html
 RAW = "https://raw.githubusercontent.com/{repo}/{branch}/{path}"
 ATOM = "https://github.com/{repo}/releases.atom"
 RELEASE_JSON = "https://github.com/{repo}/releases/latest/download/release.json"
-USER_AGENT = "wowf-catalog/%s (+https://wowf.danpiel.net)" % VERSION
+USER_AGENT = "wowf-catalog/%s (+https://foreveraddons.danpiel.net)" % VERSION
 NS = {"a": "http://www.w3.org/2005/Atom"}
+
+# The Forever Addons program: its newest release, and where its installers are (the program itself takes an update
+# only from there).
+FA_LATEST = "https://addons.danpiel.net/latest.json"
+FA_RELEASES = "https://addons.danpiel.net/releases/"
+FA_CHANGES = 3  # the newest versions of its changelog the snapshot keeps
 
 # The game's flavours by a toc's Interface number.
 FLAVORS = [  # (lowest interface, highest, key)
@@ -168,6 +175,7 @@ def read_addon(fetch, spec, site):
     curse = toc.get("X-Curse-Project-ID")
     rec = {
         "name": name,
+        "source": "github",  # (an addon its author uploaded to the site has "upload")
         "kind": spec.get("kind", "addon"),
         "title": strip_colors(toc.get("Title")) or name,
         "notes": notes,
@@ -223,9 +231,49 @@ def now_iso():
     return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+def iso_day(value):
+    """value when it is a date (2026-12-10), else None."""
+    return value if isinstance(value, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", value) else None
+
+
+def parse_fa_release(text):
+    """The program's newest release from its latest.json: { version, date, installer, installer_size,
+    installer_sha256, changes: [{ version, date, items }] (the newest few, in Russian) }, or None when the file is not
+    one. The installer must be one of FA_RELEASES; a field that is not what it should be becomes None."""
+    try:
+        data = json.loads(text) if text else None
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    version, installer = data.get("version"), data.get("installer")
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.+-]{0,39}", version):
+        return None
+    if not isinstance(installer, str) or not installer.startswith(FA_RELEASES) or not re.fullmatch(r"[\w./:+-]+", installer):
+        return None
+    size, sha = data.get("installer_size"), data.get("installer_sha256")
+    changes = []
+    for c in data.get("changes") or []:
+        if len(changes) == FA_CHANGES:
+            break
+        if isinstance(c, dict) and isinstance(c.get("version"), str) and isinstance(c.get("items"), list):
+            items = [i for i in c["items"] if isinstance(i, str) and i.strip()]
+            if items:
+                changes.append({"version": c["version"][:40], "date": iso_day(c.get("date")), "items": items})
+    return {
+        "version": version,
+        "date": iso_day(data.get("date")),
+        "installer": installer,
+        "installer_size": size if isinstance(size, int) and not isinstance(size, bool) and size > 0 else None,
+        "installer_sha256": sha.lower() if isinstance(sha, str) and re.fullmatch(r"[0-9a-fA-F]{64}", sha) else None,
+        "changes": changes,
+    }
+
+
 def build(config, fetch, previous=None, log=print):
-    """The catalog snapshot: { site, generated, addons }. An addon whose repository can't be read now keeps its record
-    from the previous snapshot."""
+    """The catalog snapshot: { site, generated, addons, fa_release }. An addon whose repository can't be read now
+    keeps its record from the previous snapshot, and so does the program's release (fa_release, see
+    parse_fa_release) when latest.json can't be read."""
     old = {a["name"]: a for a in (previous or {}).get("addons", [])}
 
     def one(spec):
@@ -235,9 +283,23 @@ def build(config, fetch, previous=None, log=print):
             log("wowf: %s" % e)
             return old.get(spec["name"])
 
+    def fa_release():
+        try:
+            release = parse_fa_release(fetch.get(FA_LATEST))
+        except FetchError as e:
+            log("wowf: %s" % e)
+            release = None
+        if release is None:
+            return (previous or {}).get("fa_release")
+        return release
+
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        fa = pool.submit(fa_release)
         addons = [a for a in pool.map(one, config["addons"]) if a]
-    return {"site": config["site"], "generated": now_iso(), "addons": addons}
+        snap = {"site": config["site"], "generated": now_iso(), "addons": addons}
+        if fa.result():
+            snap["fa_release"] = fa.result()
+    return snap
 
 
 def load_config(path):

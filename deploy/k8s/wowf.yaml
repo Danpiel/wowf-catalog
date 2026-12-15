@@ -1,6 +1,11 @@
-# wowf.danpiel.net on hive. Applied by deploy/apply.sh, which also makes the ConfigMap wowf-launcher from
-# deploy/launcher.py and fills in @LAUNCHER_SHA@. The pod runs stock python:3.13-alpine; the launcher pulls each
-# commit of Danpiel/wowf-catalog@main by itself, so code changes need no apply and no CI credentials.
+# The Forever Addons catalog (foreveraddons.danpiel.net; wowf.danpiel.net, its former address, redirects there) on
+# hive. Applied by deploy/apply.sh, which also makes the ConfigMap wowf-launcher from deploy/launcher.py and fills in
+# @LAUNCHER_SHA@. The pod runs stock python:3.13-alpine; the launcher pulls each commit of Danpiel/wowf-catalog@main
+# by itself, so code changes need no apply and no CI credentials.
+#
+# Accounts and uploads keep their database and zips on the volume wowf-data (/data). Battle.net sign-in and the site
+# owner come from the Secret wowf-secrets, which the site owner makes by hand (README.md, "Accounts and uploads"):
+# WOWF_BNET_CLIENT_ID, WOWF_BNET_CLIENT_SECRET, WOWF_OWNERS. Without it the catalog runs and sign-in is off.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -51,6 +56,20 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: traefik
 ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wowf-data
+  namespace: wowf
+  labels:
+    app.kubernetes.io/name: wowf
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: openebs-hostpath
+  resources:
+    requests:
+      storage: 5Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -61,11 +80,9 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 3
+  # (one pod at a time on the data volume; code changes don't restart the pod: the launcher switches inside it)
   strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: wowf
@@ -97,8 +114,15 @@ spec:
             - { name: WOWF_WORK, value: /work }
             - { name: WOWF_PORT, value: "8080" }
             - { name: WOWF_POLL, value: "120" }
+            - { name: WOWF_DATA, value: /data }
+            - { name: WOWF_PUBLIC_URL, value: "https://foreveraddons.danpiel.net" }
+            - { name: WOWF_OLD_HOSTS, value: wowf.danpiel.net }
             - { name: PYTHONDONTWRITEBYTECODE, value: "1" }
             - { name: HOME, value: /tmp }
+          envFrom:
+            - secretRef:
+                name: wowf-secrets
+                optional: true
           ports:
             - { name: http, containerPort: 8080 }
           startupProbe:
@@ -125,6 +149,7 @@ spec:
             - { name: launcher, mountPath: /launcher, readOnly: true }
             - { name: work, mountPath: /work }
             - { name: tmp, mountPath: /tmp }
+            - { name: data, mountPath: /data }
       volumes:
         - name: launcher
           configMap:
@@ -133,6 +158,9 @@ spec:
           emptyDir: { sizeLimit: 256Mi }
         - name: tmp
           emptyDir: { sizeLimit: 64Mi }
+        - name: data
+          persistentVolumeClaim:
+            claimName: wowf-data
 ---
 apiVersion: v1
 kind: Service
@@ -160,6 +188,16 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
+    - host: foreveraddons.danpiel.net
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: wowf
+                port:
+                  number: 80
     - host: wowf.danpiel.net
       http:
         paths:
@@ -171,5 +209,7 @@ spec:
                 port:
                   number: 80
   tls:
+    - hosts: [foreveraddons.danpiel.net]
+      secretName: foreveraddons-danpiel-net-tls
     - hosts: [wowf.danpiel.net]
       secretName: wowf-danpiel-net-tls

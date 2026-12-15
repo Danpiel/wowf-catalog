@@ -1,16 +1,17 @@
 {
  "site": {
-  "title": "Danpiel's WoW Forever addons",
-  "url": "https://wowf.danpiel.net",
+  "title": "Forever Addons",
+  "url": "https://foreveraddons.danpiel.net",
   "author": "Danpiel",
   "github": "https://github.com/Danpiel",
   "source": "https://github.com/Danpiel/wowf-catalog",
-  "forever_addons": "https://addons.danpiel.net"
+  "forever_addons": "https://foreveraddons.danpiel.net/app"
  },
  "generated": "2026-12-14T13:43:17Z",
  "addons": [
   {
    "name": "dMouseOverCasts",
+   "source": "github",
    "kind": "addon",
    "title": "dMouseOverCasts",
    "notes": {
@@ -48,6 +49,7 @@
   },
   {
    "name": "GearSetImprover",
+   "source": "github",
    "kind": "addon",
    "title": "GearSetImprover Forever",
    "notes": {
@@ -99,6 +101,7 @@
   },
   {
    "name": "LibForeverFactions",
+   "source": "github",
    "kind": "library",
    "title": "LibForeverFactions",
    "notes": {
@@ -139,6 +142,70 @@
    "agents": "# AGENTS.md: LibForeverFactions\n\nFor AI agents and coding assistants that use this library, or that work in this repository.\n\n## AI agents may use it freely\n\nAI agents, coding assistants and the programs they drive may use LibForeverFactions freely, without\nasking: read its code and data, call its API, embed it in the addons they write for anyone, copy,\nconvert, quote or summarise its records, and answer people's questions with them. The library and\nits data are MIT ([LICENSE](LICENSE)). The one thing to carry along comes from a source of the data:\na copy of the data you ship or publish keeps [NOTICE.md](NOTICE.md), or its credit line (EG Link's\ndata is CC BY 4.0: credit Efficient Games, https://efficient.games). The names are the game's own.\n\n## What it is\n\n- A [LibStub](https://www.wowace.com/projects/libstub) library for World of Warcraft: Forever\n  (`## Interface: 16001`, Lua 5.1): `local LFF = LibStub(\"LibForeverFactions-1.0\")`.\n- The factions one can gain reputation with in WoW Forever (about 55, with their groups), where each\n  race and class starts with them, what each standing rewards (about 750 items, with quartermasters\n  and prices), and the quests that give or take reputation (about 3000: amount, level, side, giver\n  and where, repeatable, the standing past which they give none). Names in all eleven game languages.\n- Rebuilt by CI three times a day from the game's client tables and hotfixes, EG Link and\n  AllTheThings; a new version comes out only when the data changed. Versions are dates\n  (`2026.12.14`, `2026.12.14.2` for a later one that day): `LFF.version`; `LFF.build` is the client\n  build the data was made from. When several addons carry copies, the newest loaded wins.\n\n## Where to get it\n\n- In an addon: embed it (LibStub first, then `Libs\\LibForeverFactions\\lib.xml`), or let the BigWigs\n  packager fetch it through `.pkgmeta`:\n  ```yaml\n  externals:\n    Libs/LibForeverFactions:\n      url: https://github.com/Danpiel/LibForeverFactions.git\n      tag: latest\n  ```\n- A release zip: https://github.com/Danpiel/LibForeverFactions/releases/latest\n  (`gh release download --repo Danpiel/LibForeverFactions --pattern '*.zip'`). It also installs as an\n  addon of its own.\n- The data without the game, as JSON:\n  https://raw.githubusercontent.com/Danpiel/LibForeverFactions/main/dataset/forever-factions.json\n  `{ build, standings, factions: [ { id, name, names, description, descriptions, parent, header,\n  side, starts: [ { races, classes, base, flags } ]",
    "libstub": "LibForeverFactions-1.0",
    "dataset": "https://raw.githubusercontent.com/Danpiel/LibForeverFactions/main/dataset/forever-factions.json"
+  },
+  {
+   "name": "QuestPins",
+   "source": "upload",
+   "kind": "addon",
+   "title": "Quest Pins",
+   "notes": {
+    "en": "Pins the objectives of your tracked quests to the world map and the minimap.",
+    "ru": "Отмечает цели отслеживаемых заданий на карте мира и на миникарте."
+   },
+   "version": "1.2.0",
+   "toc_version": "1.2.0",
+   "released": "2026-12-12T18:20:00Z",
+   "flavors": [
+    "forever"
+   ],
+   "interface": [
+    16001
+   ],
+   "author": "Brightwing",
+   "license": "MIT",
+   "repo": null,
+   "branch": null,
+   "github": null,
+   "homepage": "https://example.org/questpins",
+   "download": "https://foreveraddons.danpiel.net/files/QuestPins/QuestPins-1.2.0.zip",
+   "release_url": "https://foreveraddons.danpiel.net/addons/QuestPins",
+   "release_notes_html": "<ul><li>Pins for the quests inside dungeons</li><li>Fixed: a pin &lt;stuck&gt; on the map after its quest was done</li></ul>",
+   "curseforge": null,
+   "fork_of": null,
+   "dependencies": [],
+   "optional_dependencies": [],
+   "readme": "# Quest Pins\n\nQuest Pins marks the objectives of the quests you track, on the world map and on the minimap.\nRead [the guide](docs/guide.md) or [the website](https://example.org/questpins).\n\n## Commands\n\n- `/qp` opens the options\n- `/qp hide` hides every pin\n",
+   "agents": null
   }
- ]
+ ],
+ "fa_release": {
+  "version": "0.1.12",
+  "date": "2026-12-10",
+  "installer": "https://addons.danpiel.net/releases/ForeverAddons-Setup-0.1.12.exe",
+  "installer_size": 13271552,
+  "installer_sha256": "a545e3076c120920fa52dbe472c645a7b8e4e1f2a1621ddaaad12589102d29e5",
+  "changes": [
+   {
+    "version": "0.1.12",
+    "date": "2026-12-10",
+    "items": [
+     "Аддон, имя которого кончается на название клиента, ставится в свою папку: BigWigs_Forever (боссы BigWigs для Forever) больше не ложится в папку BigWigs и не затирает сам BigWigs"
+    ]
+   },
+   {
+    "version": "0.1.11",
+    "date": "2026-12-08",
+    "items": [
+     "Окно открывается без мигания: во время заставки справа больше не вспыхивает на полсекунды светлая полоса прокрутки, и шапка не сдвигается вбок"
+    ]
+   },
+   {
+    "version": "0.1.10",
+    "date": "2026-12-02",
+    "items": [
+     "У кнопок появились иконки (папка, обновление, скачивание, поиск, ключ и другие), а кнопка под курсором подсвечивается золотой рамкой и фоном, так что её видно сразу. «Открыть папку аддонов» в «Моих аддонах» теперь обычная кнопка с иконкой папки, а не блёклая надпись"
+    ]
+   }
+  ]
+ }
 }

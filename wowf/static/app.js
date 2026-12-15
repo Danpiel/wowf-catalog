@@ -23,3 +23,26 @@
 	var q = new URLSearchParams(location.search).get("q");
 	if (q) { input.value = q; apply(); }
 })();
+
+// The program's page: a link to a folded part (#changes, #mcp) unfolds it, and so does the page's address ending in one.
+(function () {
+	function unfold(id) {
+		var el = id && document.getElementById(id);
+		if (el && el.tagName === "DETAILS") el.open = true;
+	}
+	document.addEventListener("click", function (e) {
+		var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+		if (a) unfold(a.getAttribute("href").slice(1));
+	});
+	unfold(location.hash.slice(1));
+})();
+
+// The language menu: choosing a language is remembered in a cookie, which the server reads before it looks at the
+// browser's Accept-Language (so a visitor who picks English is no longer sent to another language).
+(function () {
+	document.addEventListener("click", function (e) {
+		var a = e.target.closest ? e.target.closest(".langs a[data-lang]") : null;
+		if (!a) return;
+		document.cookie = "lang=" + a.getAttribute("data-lang") + "; Path=/; Max-Age=31536000; SameSite=Lax";
+	});
+})();

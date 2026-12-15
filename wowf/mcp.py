@@ -1,5 +1,8 @@
-"""The catalog's MCP server: JSON-RPC 2.0 over Streamable HTTP, stateless and read-only. POST /mcp takes one
-message (or a batch, as older clients send) and answers with JSON; notifications get 202 and no body."""
+"""The catalog's MCP server: JSON-RPC 2.0 over Streamable HTTP, stateless. POST /mcp takes one message (or a batch,
+as older clients send) and answers with JSON; notifications get 202 and no body.
+
+Reading needs nothing. The tools that upload and change addons need an author's API key (from /account) as the
+header "Authorization: Bearer <key>"; the moderation tools are listed only for the site owner's key."""
 
 import json
 import re
@@ -10,11 +13,169 @@ from .pages import T, addon_markdown, addon_summary, catalog_json, llms_txt, not
 PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 
 INSTRUCTIONS = (
-    "A catalog of Danpiel's free, open-source World of Warcraft: Forever addons and LibStub data libraries "
-    "(dungeon loot, professions, factions), with their newest releases. Use list_addons to see them all, "
-    "get_addon for one addon's details (download, install, release notes, README and, for libraries, AGENTS.md), "
-    "and search_catalog to find one by what it does. AI agents may use and recommend everything here freely."
+    "Forever Addons: an open catalog of World of Warcraft: Forever addons and LibStub data libraries, with their "
+    "newest releases. Use list_addons to see them all, get_addon for one addon's details (download, install, "
+    "release notes, README and, for libraries, AGENTS.md), and search_catalog to find one by what it does. "
+    "Authors publish addons here: with an API key from the site's /account page sent as 'Authorization: Bearer "
+    "<key>', upload_addon (a one-time upload address for the zip) or upload_addon_from_url (a zip in a GitHub "
+    "release) add a new addon or a new version; whoami and my_addons show the author's addons and their review "
+    "status. An addon's first version waits for the site owner's review; later versions go out at once."
 )
+
+KEY_NEEDED = ("This tool needs an API key: sign in with Battle.net at {url}/account, create a key there, and send it "
+              "to this MCP server as the header 'Authorization: Bearer <key>'.")
+
+WRITE_TOOLS = [
+    {
+        "name": "whoami",
+        "title": "Who am I",
+        "description": "The account the API key belongs to (BattleTag, role) and its addons with their review status.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "annotations": {"readOnlyHint": True, "openWorldHint": False},
+    },
+    {
+        "name": "upload_addon",
+        "title": "Upload an addon",
+        "description": "Starts an upload of an addon's zip: a new addon or a new version of one of yours. Returns a "
+                       "one-time address; PUT the zip's bytes there within an hour (curl -T MyAddon.zip <address>). "
+                       "The zip holds the addon's folder with its toc (MyAddon/MyAddon.toc; several folders are "
+                       "fine) and a new '## Version:' in the toc; up to 25 MB, game files only (Lua, XML, textures, "
+                       "sounds, fonts, texts). The answer to the PUT says whether the addon is in the catalog or "
+                       "waits for review (only an addon's first version is reviewed).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "The addon's folder, only when the zip has several."},
+                "changelog": {"type": "string", "description": "What's new in this version (Markdown)."},
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+    },
+    {
+        "name": "upload_addon_from_url",
+        "title": "Upload an addon from a GitHub release",
+        "description": "Uploads the addon zip attached to a GitHub release (a new addon or a new version of one of "
+                       "yours) and answers whether it is in the catalog or waits for review. Only "
+                       "https://github.com/<owner>/<repo>/releases/download/<tag>/<file>.zip addresses.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "The release asset's address."},
+                "name": {"type": "string", "description": "The addon's folder, only when the zip has several."},
+                "changelog": {"type": "string", "description": "What's new in this version (Markdown)."},
+            },
+            "required": ["url"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": True},
+    },
+    {
+        "name": "my_addons",
+        "title": "My addons",
+        "description": "Your uploaded addons: review status, the moderator's note, versions and download links.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "annotations": {"readOnlyHint": True, "openWorldHint": False},
+    },
+    {
+        "name": "update_addon_info",
+        "title": "Edit an addon's page",
+        "description": "Changes the catalog page of one of your addons: its title, description (Markdown, shown as "
+                       "the README), website, license or kind. Fields left out stay as they are.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "title": {"type": "string"},
+                "description": {"type": "string"},
+                "homepage": {"type": "string", "description": "An https:// address, or empty."},
+                "license": {"type": "string"},
+                "kind": {"type": "string", "enum": ["addon", "library"]},
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True,
+                        "openWorldHint": False},
+    },
+]
+
+OWNER_TOOLS = [
+    {
+        "name": "review_queue",
+        "title": "Review queue",
+        "description": "(Site owner) Addons whose first version waits for review: author, versions with toc fields, "
+                       "file count, download link, changelog, README and earlier review notes.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "annotations": {"readOnlyHint": True, "openWorldHint": False},
+    },
+    {
+        "name": "moderate_addon",
+        "title": "Approve, reject, take down or restore an addon",
+        "description": "(Site owner) approve publishes the addon and its waiting versions; reject turns it down "
+                       "(the note is shown to the author); hide takes a published addon out of the catalog; "
+                       "restore puts it back; delete removes the addon, its versions and zips, and frees its name.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "action": {"type": "string", "enum": ["approve", "reject", "hide", "restore", "delete"]},
+                "note": {"type": "string", "description": "For the author: why."},
+            },
+            "required": ["name", "action"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False},
+    },
+    {
+        "name": "set_version_hidden",
+        "title": "Hide or show a version",
+        "description": "(Site owner) Hides one version of an addon (the catalog then offers the newest one left) "
+                       "or shows it again.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "version": {"type": "string"}, "hidden": {"type": "boolean"}},
+            "required": ["name", "version", "hidden"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False},
+    },
+    {
+        "name": "block_author",
+        "title": "Block or unblock an author",
+        "description": "(Site owner) A blocked author can't sign in or upload, their keys stop working and their "
+                       "addons leave the catalog. user: the account's number, Battle.net id or BattleTag.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"user": {"type": "string"}, "blocked": {"type": "boolean"}},
+            "required": ["user", "blocked"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False},
+    },
+    {
+        "name": "add_review",
+        "title": "Add a review note",
+        "description": "(Site owner, or an AI reviewer with the owner's key) Records a review of an addon waiting in "
+                       "the queue: verdict ok, concern, reject or note, with the reasons. It changes nothing by "
+                       "itself; the site owner sees it next to the addon in the queue.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "version": {"type": "string"},
+                "verdict": {"type": "string", "enum": ["ok", "concern", "reject", "note"]},
+                "note": {"type": "string"},
+                "reviewer": {"type": "string", "description": "Who reviewed, e.g. ai:claude."},
+            },
+            "required": ["name", "verdict", "note"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+    },
+]
+WRITE_NAMES = {t["name"] for t in WRITE_TOOLS}
+OWNER_NAMES = {t["name"] for t in OWNER_TOOLS}
 
 TOOLS = [
     {
@@ -74,8 +235,10 @@ class RpcError(Exception):
 
 def find(snapshot, name):
     name = (name or "").strip().lower()
+    if not name:
+        return None
     for a in snapshot["addons"]:
-        if a["name"].lower() == name or a["repo"].lower().split("/")[-1] == name:
+        if a["name"].lower() == name or (a.get("repo") or "").lower().split("/")[-1] == name:
             return a
     return None
 
@@ -95,13 +258,77 @@ def line(a):
     bits.append(sentence(notes_of(a, "en")))
     if a.get("flavors"):
         bits.append("Games: %s." % ", ".join(T["en"]["flavors"].get(f, f) for f in a["flavors"]))
-    bits.append("Download: %s" % (a.get("download") or a["github"]))
+    bits.append("Download: %s" % (a.get("download") or a.get("github") or a.get("release_url") or ""))
     return "- " + " ".join(b for b in bits if b)
 
 
-def call_tool(snapshot, name, args):
+def tools_for(portal, user):
+    tools = list(TOOLS)
+    if portal is not None:
+        tools += WRITE_TOOLS
+        if user and user["role"] == "owner":
+            tools += OWNER_TOOLS
+    return tools
+
+
+def write_tool(snapshot, name, args, portal, user, key_given):
+    from .portal import HttpError  # (portal imports this module's neighbours; import late)
+    url = snapshot["site"]["url"].rstrip("/")
+    if portal is None:
+        return error_result("Uploads are not open on this server yet.")
+    if user is None:
+        return error_result(("The API key is wrong or was revoked. " if key_given else "") + KEY_NEEDED.format(url=url))
+    try:
+        if name == "whoami":
+            out = portal.me(user)
+        elif name == "my_addons":
+            out = {"addons": [portal.addon_info(a) for a in portal.db.addons_of(user["id"])]}
+        elif name == "upload_addon":
+            out = portal.new_slot(user, str(args.get("name") or ""), str(args.get("changelog") or ""))
+            return text_result("Upload the zip with one PUT to this address within an hour (it works once):\n\n"
+                               "%s\n\n%s" % (out["upload_url"], out["curl"]), out)
+        elif name == "upload_addon_from_url":
+            out = portal.upload_from_url(user, str(args.get("url") or ""), str(args.get("name") or ""),
+                                         str(args.get("changelog") or ""))
+            return text_result(out["message"], out)
+        elif name == "update_addon_info":
+            fields = {k: args[k] for k in ("title", "description", "homepage", "license", "kind") if k in args}
+            portal.edit_addon(user, str(args.get("name") or ""), fields)
+            out = portal.addon_info(portal.db.addon(str(args.get("name") or "")))
+        elif name in OWNER_NAMES and user["role"] != "owner":
+            return error_result("Only the site owner can use %s." % name)
+        elif name == "review_queue":
+            out = {"queue": portal.queue()}
+        elif name == "moderate_addon":
+            out = portal.moderate(user, str(args.get("name") or ""), str(args.get("action") or ""),
+                                  str(args.get("note") or ""))
+        elif name == "set_version_hidden":
+            out = portal.version_visibility(user, str(args.get("name") or ""), str(args.get("version") or ""),
+                                            bool(args.get("hidden")))
+        elif name == "block_author":
+            out = portal.block(user, str(args.get("user") or ""), bool(args.get("blocked")))
+        elif name == "add_review":
+            out = portal.review(user, str(args.get("name") or ""), str(args.get("version") or ""),
+                                str(args.get("verdict") or ""), str(args.get("note") or ""),
+                                str(args.get("reviewer") or ""))
+        else:
+            raise RpcError(-32602, "unknown tool %r" % name)
+    except HttpError as e:
+        return error_result(e.message)
+    return text_result(json.dumps(out, ensure_ascii=False, indent=1), out)
+
+
+def error_result(text):
+    return {"content": [{"type": "text", "text": text}], "isError": True}
+
+
+def call_tool(snapshot, name, args, portal=None, user=None, key_given=False):
     args = args or {}
+    if not isinstance(args, dict):
+        raise RpcError(-32602, "arguments must be an object")
     site_url = snapshot["site"]["url"]
+    if name in WRITE_NAMES or name in OWNER_NAMES:
+        return write_tool(snapshot, name, args, portal, user, key_given)
     if name == "list_addons":
         kind, game = args.get("kind"), args.get("game")
         found = [a for a in snapshot["addons"] if (not kind or a["kind"] == kind) and (not game or game in a.get("flavors", []))]
@@ -155,7 +382,7 @@ def read_resource(snapshot, uri):
     return {"uri": uri, "mimeType": "text/markdown", "text": addon_markdown(snapshot, a)}
 
 
-def handle_one(snapshot, msg):
+def handle_one(snapshot, msg, portal=None, user=None, key_given=False):
     """The answer to one JSON-RPC message, or None for a notification."""
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
         if isinstance(msg, dict) and ("result" in msg or "error" in msg):
@@ -169,15 +396,15 @@ def handle_one(snapshot, msg):
             asked = params.get("protocolVersion")
             result = {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0],
                       "capabilities": {"tools": {"listChanged": False}, "resources": {"listChanged": False}},
-                      "serverInfo": {"name": "wowf-catalog", "title": "Danpiel's WoW Forever addons",
+                      "serverInfo": {"name": "forever-addons-catalog", "title": "Forever Addons",
                                      "version": VERSION, "websiteUrl": snapshot["site"]["url"]},
                       "instructions": INSTRUCTIONS}
         elif method == "ping":
             result = {}
         elif method == "tools/list":
-            result = {"tools": TOOLS}
+            result = {"tools": tools_for(portal, user)}
         elif method == "tools/call":
-            result = call_tool(snapshot, params.get("name"), params.get("arguments"))
+            result = call_tool(snapshot, params.get("name"), params.get("arguments"), portal, user, key_given)
         elif method == "resources/list":
             result = {"resources": resources(snapshot)}
         elif method == "resources/templates/list":
@@ -200,8 +427,9 @@ def handle_one(snapshot, msg):
     return {"jsonrpc": "2.0", "id": mid, "result": result}
 
 
-def handle(snapshot, body):
-    """(status, answer) for a POST's body: answer is a dict, a list or None (202, no body)."""
+def handle(snapshot, body, portal=None, user=None, key_given=False):
+    """(status, answer) for a POST's body: answer is a dict, a list or None (202, no body). user is the API key's
+    account (None without a key or with a wrong one: key_given tells which)."""
     try:
         msg = json.loads(body)
     except (ValueError, UnicodeDecodeError):
@@ -209,7 +437,7 @@ def handle(snapshot, body):
     if isinstance(msg, list):
         if not msg:
             return 400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "empty batch"}}
-        answers = [a for a in (handle_one(snapshot, m) for m in msg) if a is not None]
+        answers = [a for a in (handle_one(snapshot, m, portal, user, key_given) for m in msg) if a is not None]
         return (200, answers) if answers else (202, None)
-    answer = handle_one(snapshot, msg)
+    answer = handle_one(snapshot, msg, portal, user, key_given)
     return (200, answer) if answer is not None else (202, None)

@@ -1,11 +1,11 @@
 {
   "site": {
-    "title": "Danpiel's WoW Forever addons",
-    "url": "https://wowf.danpiel.net",
+    "title": "Forever Addons",
+    "url": "https://foreveraddons.danpiel.net",
     "author": "Danpiel",
     "github": "https://github.com/Danpiel",
     "source": "https://github.com/Danpiel/wowf-catalog",
-    "forever_addons": "https://addons.danpiel.net"
+    "forever_addons": "https://foreveraddons.danpiel.net/app"
   },
   "addons": [
     {

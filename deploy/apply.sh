@@ -3,6 +3,12 @@
 # launcher pulls every new commit of main by itself, tests it and switches to it.
 #
 #   deploy/apply.sh                      (KUBECTL=kubectl, KUBE_CONTEXT=hive)
+#
+# Battle.net sign-in needs the Secret wowf-secrets, made by hand once (it is never in this repository), then a
+# restart of the pod so it reads it (kubectl -n wowf rollout restart deployment/wowf):
+#
+#   kubectl -n wowf create secret generic wowf-secrets --from-literal=WOWF_BNET_CLIENT_ID=... \
+#     --from-literal=WOWF_BNET_CLIENT_SECRET=... --from-literal=WOWF_OWNERS='Name#1234'
 set -euo pipefail
 cd "$(dirname "$0")"
 

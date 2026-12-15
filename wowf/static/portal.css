@@ -1,0 +1,70 @@
+/* The account, upload and moderation pages (wowf/portal.py), on top of style.css. */
+
+.portal { max-width: 920px; margin: 8px auto 64px; }
+.portal.narrow { max-width: 680px; }
+.portal h1 { font-size: 1.9em; margin: 0.4em 0 0.3em; }
+.portal h2 { font-size: 1.25em; margin: 1.8em 0 0.6em; }
+.portal .lead { font-size: 1.1em; color: var(--text); }
+.portal .muted { color: var(--muted); }
+.portal .small, .portal small { font-size: 0.86em; }
+.portal .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.portal .head-row h1, .portal .head-row h2 { margin-bottom: 0.3em; }
+.portal .head-row.section-head { margin: 1.8em 0 0.6em; }
+.portal .head-row.section-head h2 { margin: 0; }
+.portal .who { margin: 0.2em 0 1em; }
+.portal .badge {
+	display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.8em;
+	background: #3a2e14; color: var(--gold-2); border: 1px solid #5a4720;
+}
+.portal .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.portal .btn.small { padding: 3px 10px; font-size: 0.85em; }
+.portal .btn.bnet { font-size: 1.05em; padding: 10px 22px; }
+.portal button.btn { font: inherit; cursor: pointer; }
+
+.portal .flash { padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
+.portal .flash.good { border-color: #335c33; background: #142016; }
+.portal .flash.bad { border-color: #6b2c2c; background: #241414; }
+.portal .flash p { margin: 0.3em 0; }
+.portal pre.token { margin: 0.5em 0; user-select: all; }
+
+.portal form.stack { display: grid; gap: 12px; margin: 12px 0; }
+.portal form.stack label { display: grid; gap: 4px; color: var(--muted); font-size: 0.92em; }
+.portal form.inline { display: inline-flex; gap: 6px; align-items: center; margin: 2px 4px 2px 0; flex-wrap: wrap; }
+.portal input, .portal textarea {
+	font: inherit; color: var(--text); background: #0b0d11; border: 1px solid var(--line); border-radius: 7px;
+	padding: 7px 10px; max-width: 100%;
+}
+.portal textarea { width: 100%; resize: vertical; }
+.portal input:focus, .portal textarea:focus { outline: 2px solid #5a4720; border-color: var(--gold); }
+.portal input[type=file] { padding: 6px; }
+.portal form.upload { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+
+.portal ul.mine { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.portal ul.mine > li { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.portal ul.mine .row { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.portal .note { margin: 0.4em 0 0; color: var(--muted); font-size: 0.92em; }
+.portal details summary { cursor: pointer; color: var(--gold); margin-top: 6px; }
+.portal ul.rules { padding-left: 1.2em; }
+.portal ul.rules li { margin: 0.25em 0; }
+
+.portal .status { font-size: 0.8em; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.portal .s-approved { color: var(--green); border-color: #335c33; }
+.portal .s-pending { color: var(--gold-2); border-color: #5a4720; }
+.portal .s-rejected { color: #f08c8c; border-color: #6b2c2c; }
+.portal .s-hidden { color: var(--muted); }
+
+.portal table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.portal td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.portal table.log td { font-size: 0.86em; }
+
+.portal article.review { padding: 14px 16px; margin: 12px 0; border: 1px solid #5a4720; border-radius: var(--radius); background: var(--panel); }
+.portal article.review h3 { margin: 0 0 0.4em; }
+.portal article.review .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.portal pre.changelog { white-space: pre-wrap; }
+
+@media (max-width: 640px) {
+	.portal table, .portal tbody, .portal tr, .portal td { display: block; }
+	.portal td { border: 0; padding: 2px 0; }
+	.portal tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+}

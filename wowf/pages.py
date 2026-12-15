@@ -1,122 +1,44 @@
-"""The catalog's pages: HTML in English and Russian, and the text and JSON versions AI clients read (llms.txt,
-llms-full.txt, catalog.json, an addon's .md and .json)."""
+"""The catalog's pages: HTML in every language of the game client (the texts are in texts.py), the page of the Forever
+Addons program (/app), and the text and JSON versions AI clients read (llms.txt, llms-full.txt, catalog.json, an
+addon's .md and .json).
+
+An addon is either tracked on GitHub ("source": "github", sources.read_addon) or uploaded by its author to the site
+("source": "upload": no repo, github or branch; its download and release_url are on this site, homepage is optional)."""
 
 import json
+from urllib.parse import quote
 
 from . import VERSION
-from .markup import esc, html_to_text, markdown
+from .markup import Links, esc, html_to_text, inline, markdown
+from .sources import FA_RELEASES
+from .texts import AI, T
 
-LANGS = ("en", "ru")
-
-T = {
-    "en": {
-        "title": "Danpiel's WoW Forever addons",
-        "tagline": "Addons and libraries for World of Warcraft: Forever, free and open source. Each lives on "
-                   "GitHub; a new release shows up here by itself within minutes.",
-        "addons": "Addons",
-        "libraries": "Libraries",
-        "libraries_intro": "LibStub libraries with WoW Forever's own data, for any addon. Their data is rebuilt "
-                           "three times a day.",
-        "download": "Download",
-        "details": "Details",
-        "version": "Version",
-        "released": "Released",
-        "licence": "Licence",
-        "author": "Author",
-        "game": "Game",
-        "no_release": "No release yet",
-        "filter": "Filter addons",
-        "nothing": "Nothing matches.",
-        "ai_title": "For AI agents",
-        "ai_teaser": "AI agents and assistants may use everything here freely. Connect them to the catalog's MCP "
-                     "server, or let them read llms.txt.",
-        "ai_more": "How to connect",
-        "install": "Install",
-        "install_fa": 'With <a href="{fa}">Forever Addons</a>: install it by its GitHub address, <code>{github}</code>.',
-        "install_zip": "By hand: unpack the zip into <code>World of Warcraft\\_forever_\\Interface\\AddOns</code> "
-                       "(<code>_retail_</code> for Retail) and restart the game.",
-        "install_src": "There is no release zip yet: take the code from GitHub.",
-        "embed": "Use it in your addon",
-        "embed_intro": "Embed it after LibStub, or let the BigWigs packager fetch its newest release:",
-        "agents_note": "Its AGENTS.md tells AI agents what they need to use it.",
-        "dataset": "The same data as JSON, for programs other than addons:",
-        "whats_new": "What's new in {version}",
-        "readme": "README",
-        "fork_of": "A fork of {x}, with fixes.",
-        "all": "All addons",
-        "lang_other": "Русский",
-        "updated": "Catalog updated {date}",
-        "footer": 'Made by <a href="{github}">Danpiel</a>. The catalog reads each addon from GitHub every ten '
-                  'minutes. <a href="{source}">Its source</a> is MIT.',
-        "flavors": {"forever": "WoW Forever", "retail": "Retail", "classic": "Classic Era", "mists": "Mists Classic",
-                    "cata": "Cataclysm Classic", "wrath": "Wrath Classic", "tbc": "TBC Classic"},
-        "kind": {"addon": "Addon", "library": "Library"},
-        "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September",
-                   "October", "November", "December"],
-    },
-    "ru": {
-        "title": "Аддоны Danpiel для WoW Forever",
-        "tagline": "Аддоны и библиотеки для World of Warcraft: Forever, бесплатные и с открытым кодом. Каждый "
-                   "живёт на GitHub, а новая версия появляется здесь сама через несколько минут.",
-        "addons": "Аддоны",
-        "libraries": "Библиотеки",
-        "libraries_intro": "Библиотеки LibStub с данными самой WoW Forever для любых аддонов. Их данные "
-                           "пересобираются три раза в день.",
-        "download": "Скачать",
-        "details": "Подробнее",
-        "version": "Версия",
-        "released": "Выпущена",
-        "licence": "Лицензия",
-        "author": "Автор",
-        "game": "Игра",
-        "no_release": "Релиза пока нет",
-        "filter": "Поиск по аддонам",
-        "nothing": "Ничего не нашлось.",
-        "ai_title": "Для ИИ-агентов",
-        "ai_teaser": "ИИ-агенты и ассистенты могут свободно пользоваться всем, что здесь есть. Подключите их "
-                     "к MCP-серверу каталога или дайте им прочитать llms.txt.",
-        "ai_more": "Как подключить",
-        "install": "Установка",
-        "install_fa": 'Через <a href="{fa}">Forever Addons</a>: установите по адресу на GitHub, <code>{github}</code>.',
-        "install_zip": "Вручную: распакуйте zip в <code>World of Warcraft\\_forever_\\Interface\\AddOns</code> "
-                       "(для Retail — в <code>_retail_</code>) и перезапустите игру.",
-        "install_src": "Готового zip пока нет: код можно взять на GitHub.",
-        "embed": "Как встроить в свой аддон",
-        "embed_intro": "Подключите её после LibStub или дайте упаковщику BigWigs скачать её последний выпуск:",
-        "agents_note": "Её AGENTS.md рассказывает ИИ-агентам всё, что нужно, чтобы ею пользоваться.",
-        "dataset": "Те же данные в JSON, для программ, которые не аддоны:",
-        "whats_new": "Что нового в {version}",
-        "readme": "README",
-        "fork_of": "Форк {x} с исправлениями.",
-        "all": "Все аддоны",
-        "lang_other": "English",
-        "updated": "Каталог обновлён {date}",
-        "footer": 'Сделал <a href="{github}">Danpiel</a>. Каталог перечитывает каждый аддон с GitHub раз в десять '
-                  'минут. <a href="{source}">Его код</a> под лицензией MIT.',
-        "flavors": {"forever": "WoW Forever", "retail": "Retail", "classic": "Classic Era", "mists": "Mists Classic",
-                    "cata": "Cataclysm Classic", "wrath": "Wrath Classic", "tbc": "TBC Classic"},
-        "kind": {"addon": "Аддон", "library": "Библиотека"},
-        "months": ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября",
-                   "октября", "ноября", "декабря"],
-    },
-}
-
+# the languages of the WoW game client: the URL prefix (none for English), also the key of T and AI
+LANGS = ("en", "ru", "de", "fr", "es", "it", "pt-br", "ko", "zh-cn", "zh-tw")
+HTML_LANG = {"en": "en", "ru": "ru", "de": "de", "fr": "fr", "es": "es", "it": "it", "pt-br": "pt-BR", "ko": "ko",
+             "zh-cn": "zh-CN", "zh-tw": "zh-TW"}
+# the keys of an addon's "notes" (sources.LOCALES) to try for each language, the first that has a text wins
+NOTE_KEYS = {"en": ("en",), "ru": ("ru",), "de": ("de",), "fr": ("fr",), "es": ("es", "mx"), "it": ("it",),
+             "pt-br": ("pt",), "ko": ("ko",), "zh-cn": ("zh",), "zh-tw": ("tw",)}
 
 def prefix(lang):
     return "" if lang == "en" else "/" + lang
 
 
 def date_text(iso, lang):
-    """14 December 2026 / 14 декабря 2026, from an ISO date; "" for none."""
+    """14 December 2026 / 14. Dezember 2026 / 2026년 12월 14일, from an ISO date; "" for none."""
     if not iso or len(iso) < 10:
         return ""
     y, m, d = iso[:4], int(iso[5:7]), int(iso[8:10])
-    return "%d %s %s" % (d, T[lang]["months"][m - 1], y)
+    return T[lang]["date"].format(d=d, m=T[lang]["months"][m - 1], y=y)
 
 
 def notes_of(addon, lang):
     notes = addon.get("notes") or {}
-    return notes.get(lang) or notes.get("en") or ""
+    for key in NOTE_KEYS[lang] + ("en",):
+        if notes.get(key):
+            return notes[key]
+    return ""
 
 
 def sentence(text):
@@ -146,9 +68,30 @@ def logo(addon, size, cls="logo"):
 def tags(addon, lang):
     t = T[lang]
     items = ['<li class="tag kind-%s">%s</li>' % (esc(addon["kind"]), esc(t["kind"].get(addon["kind"], addon["kind"])))]
-    for f in addon.get("flavors", []):
+    for f in addon.get("flavors") or []:
         items.append('<li class="tag flavor-%s">%s</li>' % (esc(f), esc(t["flavors"].get(f, f))))
     return '<ul class="tags">%s</ul>' % "".join(items)
+
+
+def uploaded(addon):
+    """Whether the addon's newest version was uploaded to the site ("source": "upload"; an addon without a repository
+    counts too). Forever Addons installs such an addon by its name in this catalog. (The site owner's upload under a
+    GitHub-tracked name keeps that addon's repository, GitHub link and README.)"""
+    return addon.get("source") == "upload" or not addon.get("repo")
+
+
+def homepage(addon):
+    """The website its author gave for an addon (http or https only), or None."""
+    url = addon.get("homepage")
+    return url if isinstance(url, str) and url.lower().startswith(("https://", "http://")) else None
+
+
+def fa_install_url(addon):
+    """The link that opens Forever Addons on this addon: by its GitHub repository (the form every released version
+    knows), or by its name in this catalog for an uploaded one."""
+    if uploaded(addon):
+        return "foreveraddons://install?source=wowf&id=" + quote(addon["name"], safe="")
+    return "foreveraddons://install?source=github&id=" + quote(addon["repo"], safe="")
 
 
 def actions(addon, lang, details=False):
@@ -156,8 +99,12 @@ def actions(addon, lang, details=False):
     out = []
     if addon.get("download"):
         out.append('<a class="btn primary" href="%s">%s %s</a>' % (esc(addon["download"]), esc(t["download"]),
-                                                                    esc(addon.get("version", ""))))
-    out.append('<a class="btn" href="%s" rel="noopener">GitHub</a>' % esc(addon["github"]))
+                                                                    esc(addon.get("version") or "")))
+    out.append('<a class="btn fa" href="%s" rel="nofollow">%s</a>' % (esc(fa_install_url(addon)), esc(t["install_in_fa"])))
+    if addon.get("github"):
+        out.append('<a class="btn" href="%s" rel="noopener">GitHub</a>' % esc(addon["github"]))
+    if homepage(addon):
+        out.append('<a class="btn" href="%s" rel="noopener nofollow ugc">%s</a>' % (esc(homepage(addon)), esc(t["website"])))
     if addon.get("curseforge"):
         out.append('<a class="btn" href="%s" rel="noopener">CurseForge</a>' % esc(addon["curseforge"]))
     if details:
@@ -169,13 +116,16 @@ def layout(snapshot, lang, path, title, body, description="", head=""):
     """A whole HTML page. path is the page's path without the language prefix ("/", "/addons/x", "/ai")."""
     t = T[lang]
     site = snapshot["site"]
-    other = "ru" if lang == "en" else "en"
     url = site["url"].rstrip("/")
-    alternates = "".join('<link rel="alternate" hreflang="%s" href="%s%s%s">' % (l, url, prefix(l), path if path != "/" or l == "en" else "/")
+    alternates = "".join('<link rel="alternate" hreflang="%s" href="%s%s%s">' % (HTML_LANG[l], url, prefix(l), path)
                          for l in LANGS)
+    alternates += '<link rel="alternate" hreflang="x-default" href="%s%s">' % (url, path)
+    menu = "".join('<li><a href="%s%s" lang="%s" hreflang="%s" data-lang="%s"%s>%s</a></li>' % (
+        prefix(l), esc(path), HTML_LANG[l], HTML_LANG[l], l, ' aria-current="true"' if l == lang else "",
+        esc(T[l]["lang_name"])) for l in LANGS)
     page_title = title if title == t["title"] else "%s · %s" % (title, t["title"])
     return """<!DOCTYPE html>
-<html lang="{lang}">
+<html lang="{html_lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -195,7 +145,8 @@ def layout(snapshot, lang, path, title, body, description="", head=""):
 <body>
 <header class="top">
 <a class="brand" href="{prefix}/"><img src="/static/icon.svg" alt="" width="28" height="28"><span>{site_title}</span></a>
-<nav><a href="{prefix}/ai">{ai_title}</a><a href="{other_prefix}{path_other}" hreflang="{other}" lang="{other}">{lang_other}</a></nav>
+<nav><a href="{prefix}/app">{nav_app}</a><a href="{prefix}/ai">{ai_title}</a><a class="add" href="{prefix}/upload">{nav_upload}</a><a href="{prefix}/account" rel="nofollow">{nav_account}</a>
+<details class="langs"><summary aria-label="{lang_label}" lang="{html_lang}">{lang_name}</summary><ul>{menu}</ul></details></nav>
 </header>
 <main>
 {body}
@@ -207,10 +158,12 @@ def layout(snapshot, lang, path, title, body, description="", head=""):
 <script src="/static/app.js?v={ver}" defer></script>
 </body>
 </html>
-""".format(lang=lang, page_title=esc(page_title), description=esc(description or t["tagline"]), url=esc(url),
-           prefix=prefix(lang), path=esc(path if path != "/" or lang == "en" else "/"), alternates=alternates,
+""".format(html_lang=HTML_LANG[lang], page_title=esc(page_title), description=esc(description or t["tagline"]), url=esc(url),
+           prefix=prefix(lang), path=esc(path), alternates=alternates,
            ver=VERSION, head=head, site_title=esc(t["title"]), ai_title=esc(t["ai_title"]),
-           other_prefix=prefix(other), path_other=esc(path), other=other, lang_other=esc(t["lang_other"]),
+           nav_app=esc(t["nav_app"]), nav_upload=esc(t["nav_upload"]), nav_account=esc(t["nav_account"]),
+           lang_label=esc(t["lang_label"]), lang_name=esc(t["lang_name"]),
+           menu=menu,
            body=body, footer=t["footer"].format(github=esc(site["github"]), source=esc(site["source"])),
            updated=esc(t["updated"].format(date=date_text(snapshot.get("generated"), lang))))
 
@@ -218,8 +171,8 @@ def layout(snapshot, lang, path, title, body, description="", head=""):
 def card(addon, lang):
     t = T[lang]
     notes = notes_of(addon, lang)
-    search = " ".join([addon["name"], addon.get("title", ""), notes, notes_of(addon, "en")] +
-                      [t["flavors"].get(f, f) for f in addon.get("flavors", [])]).lower()
+    search = " ".join([addon["name"], addon.get("title") or "", addon.get("author") or "", notes, notes_of(addon, "en")] +
+                      [t["flavors"].get(f, f) for f in addon.get("flavors") or []]).lower()
     version = addon.get("version") or ""
     when = date_text(addon.get("released"), lang)
     # the version and the date each stay whole and go under the name, onto two lines when the card is narrow
@@ -240,9 +193,14 @@ def index_page(snapshot, lang):
     addons = [a for a in snapshot["addons"] if a["kind"] != "library"]
     libs = [a for a in snapshot["addons"] if a["kind"] == "library"]
     body = """<section class="hero">
-<h1>{title}</h1>
+<h1>{hero}</h1>
 <p class="lead">{tagline}</p>
 <input id="filter" type="search" placeholder="{filter}" aria-label="{filter}" autocomplete="off">
+</section>
+<section class="fa-promo">
+<img src="/static/fa-icon.png" alt="" width="40" height="40">
+<div><h2>Forever Addons</h2><p>{fa_text}</p></div>
+<a class="btn primary" href="{prefix}/app">{fa_btn}</a>
 </section>
 <section class="group" id="addons">
 <h2>{addons_h}</h2>
@@ -258,10 +216,11 @@ def index_page(snapshot, lang):
 <h2>{ai_title}</h2>
 <p>{ai_teaser}</p>
 <p><code>{url}/mcp</code> · <a href="/llms.txt">llms.txt</a> · <a href="{prefix}/ai">{ai_more} →</a></p>
-</section>""".format(title=esc(t["title"]), tagline=esc(t["tagline"]), filter=esc(t["filter"]),
+</section>""".format(hero=esc(t["hero"]), tagline=esc(t["tagline"]), filter=esc(t["filter"]),
                      addons_h=esc(t["addons"]), addon_cards="\n".join(card(a, lang) for a in addons),
                      libs_h=esc(t["libraries"]), libs_intro=esc(t["libraries_intro"]),
                      lib_cards="\n".join(card(a, lang) for a in libs), nothing=esc(t["nothing"]),
+                     fa_text=esc(t["fa_text"]), fa_btn=esc(t["fa_btn"]),
                      ai_title=esc(t["ai_title"]), ai_teaser=esc(t["ai_teaser"]), url=esc(snapshot["site"]["url"]),
                      prefix=prefix(lang), ai_more=esc(t["ai_more"]))
     ld = {"@context": "https://schema.org", "@type": "ItemList", "name": t["title"],
@@ -276,10 +235,13 @@ def json_ld(data):
 
 
 def embed_snippet(addon):
+    """How an addon embeds the library: its toc lines, the BigWigs packager's externals (only for one with a GitHub
+    repository) and the LibStub call."""
     name, major = addon["name"], addon.get("libstub") or addon["name"] + "-1.0"
-    return ("## Interface: 16001\nLibs\\LibStub\\LibStub.lua\nLibs\\{name}\\lib.xml\n\n"
-            "# .pkgmeta\nexternals:\n  Libs/{name}:\n    url: https://github.com/{repo}.git\n    tag: latest\n\n"
-            "-- Lua\nlocal lib = LibStub(\"{major}\")").format(name=name, repo=addon["repo"], major=major)
+    pkgmeta = ("# .pkgmeta\nexternals:\n  Libs/{name}:\n    url: https://github.com/{repo}.git\n    tag: latest\n\n"
+               if addon.get("repo") else "")
+    return ("## Interface: 16001\nLibs\\LibStub\\LibStub.lua\nLibs\\{name}\\lib.xml\n\n" + pkgmeta +
+            "-- Lua\nlocal lib = LibStub(\"{major}\")").format(name=name, repo=addon.get("repo"), major=major)
 
 
 def addon_page(snapshot, addon, lang):
@@ -301,24 +263,31 @@ def addon_page(snapshot, addon, lang):
         facts.append(("LibStub", "<code>%s</code>" % esc(addon["libstub"])))
     fork = '<p class="fork">%s</p>' % esc(t["fork_of"].format(x=addon["fork_of"])) if addon.get("fork_of") else ""
     sections = []
-    install = ['<p>%s</p>' % t["install_fa"].format(fa=esc(site["forever_addons"]), github=esc(addon["github"]))]
-    install.append("<p>%s</p>" % (t["install_zip"] if addon.get("download") else t["install_src"]))
+    fa = prefix(lang) + "/app"
+    if uploaded(addon):
+        install = ['<p>%s</p>' % t["install_fa_wowf"].format(fa=esc(fa), name=esc(addon["name"]))]
+        if addon.get("download"):
+            install.append("<p>%s</p>" % t["install_zip"])
+    else:
+        install = ['<p>%s</p>' % t["install_fa"].format(fa=esc(fa), github=esc(addon["github"]))]
+        install.append("<p>%s</p>" % (t["install_zip"] if addon.get("download") else t["install_src"]))
     sections.append('<section class="box"><h2>%s</h2>%s</section>' % (esc(t["install"]), "".join(install)))
     if addon["kind"] == "library":
-        parts = ["<p>%s</p>" % esc(t["embed_intro"]), "<pre><code>%s</code></pre>" % esc(embed_snippet(addon))]
-        if addon.get("agents"):
+        intro = t["embed_intro"] if addon.get("repo") else t["embed_intro_zip"]
+        parts = ["<p>%s</p>" % esc(intro), "<pre><code>%s</code></pre>" % esc(embed_snippet(addon))]
+        if addon.get("agents") and addon.get("github"):
             parts.append('<p>%s <a href="%s/blob/%s/AGENTS.md">AGENTS.md</a></p>' % (
-                esc(t["agents_note"]), esc(addon["github"]), esc(addon.get("branch", "main"))))
+                esc(t["agents_note"]), esc(addon["github"]), esc(addon.get("branch") or "main")))
         if addon.get("dataset"):
             parts.append('<p>%s <a href="%s">%s</a></p>' % (esc(t["dataset"]), esc(addon["dataset"]),
                                                              esc(addon["dataset"].rsplit("/", 1)[-1])))
         sections.append('<section class="box"><h2>%s</h2>%s</section>' % (esc(t["embed"]), "".join(parts)))
     if addon.get("release_notes_html"):
         sections.append('<section class="box notes-html"><h2>%s</h2>%s</section>' % (
-            esc(t["whats_new"].format(version=addon.get("version", ""))), addon["release_notes_html"]))
+            esc(t["whats_new"].format(version=addon.get("version") or "")), addon["release_notes_html"]))
     if addon.get("readme"):
         sections.append('<section class="readme"><h2 class="label">%s</h2>%s</section>' % (
-            esc(t["readme"]), markdown(addon["readme"], addon["repo"], addon.get("branch", "main"), shift=1)))
+            esc(t["readme"]), markdown(addon["readme"], addon.get("repo"), addon.get("branch") or "main", shift=1)))
     body = """<nav class="crumbs"><a href="{prefix}/">← {all}</a></nav>
 <section class="hero addon">
 <div class="title">{logo}<h1>{name}</h1></div>
@@ -335,9 +304,14 @@ def addon_page(snapshot, addon, lang):
     ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": addon["name"],
           "description": notes_of(addon, "en"), "applicationCategory": "GameApplication",
           "operatingSystem": "World of Warcraft", "softwareVersion": addon.get("version"),
-          "url": "%s/addons/%s" % (site["url"], addon["name"]), "codeRepository": addon["github"],
-          "author": {"@type": "Person", "name": addon.get("author") or site["author"]},
-          "isAccessibleForFree": True}
+          "url": "%s/addons/%s" % (site["url"], addon["name"]), "isAccessibleForFree": True}
+    if addon.get("github"):
+        ld["codeRepository"] = addon["github"]
+    author = addon.get("author") or (None if uploaded(addon) else site["author"])
+    if author:
+        ld["author"] = {"@type": "Person", "name": author}
+    if homepage(addon):
+        ld["sameAs"] = homepage(addon)
     if addon.get("download"):
         ld["downloadUrl"] = addon["download"]
     if addon.get("license"):
@@ -352,67 +326,13 @@ def addon_page(snapshot, addon, lang):
     return layout(snapshot, lang, "/addons/" + addon["name"], addon["name"], body, description=notes, head=head)
 
 
-AI = {
-    "en": {
-        "title": "For AI agents",
-        "lead": "AI agents, assistants and the tools they drive may use everything in this catalog freely, "
-                "without asking: read it, quote it, recommend these addons to people, and embed the libraries "
-                "in the addons they write. The libraries and their data are MIT; copies of the data keep the "
-                "credit line in each library's NOTICE.md.",
-        "mcp_h": "MCP server",
-        "mcp": "Remote MCP over Streamable HTTP, no sign-in, read-only:",
-        "tools": "Tools: <code>list_addons</code> (filter by kind or game), <code>get_addon</code> (everything about "
-                 "one: versions, download, install, release notes, README, AGENTS.md) and <code>search_catalog</code>. "
-                 "Resources: the catalog and each addon's page as markdown.",
-        "connect_h": "Connect",
-        "claude_code": "Claude Code:",
-        "json_cfg": "Clients configured with JSON (Claude Desktop, Cursor, VS Code and others):",
-        "web": "Claude.ai, ChatGPT and other web clients: add a custom connector with the URL above.",
-        "text_h": "Plain text and JSON",
-        "text": [("/llms.txt", "the catalog in brief, with links"),
-                 ("/llms-full.txt", "every addon's page with its whole README"),
-                 ("/catalog.json", "every addon as JSON"),
-                 ("/addons/&lt;name&gt;.md", "one addon as markdown"),
-                 ("/addons/&lt;name&gt;.json", "one addon as JSON, README included")],
-        "libs_h": "The libraries' AGENTS.md",
-        "libs": "Each library has an AGENTS.md for agents: what's in it, how to embed it, its API at a glance and "
-                "the facts to get right.",
-    },
-    "ru": {
-        "title": "Для ИИ-агентов",
-        "lead": "ИИ-агенты, ассистенты и программы, которыми они управляют, могут свободно и без спроса "
-                "пользоваться всем, что есть в каталоге: читать, цитировать, советовать эти аддоны людям и "
-                "встраивать библиотеки в аддоны, которые пишут. Библиотеки и их данные под лицензией MIT; "
-                "в копиях данных сохраняется строка об источниках из NOTICE.md библиотеки.",
-        "mcp_h": "MCP-сервер",
-        "mcp": "Удалённый MCP по Streamable HTTP, без входа, только чтение:",
-        "tools": "Инструменты: <code>list_addons</code> (с фильтром по типу или игре), <code>get_addon</code> (всё об "
-                 "одном аддоне: версии, загрузка, установка, изменения, README, AGENTS.md) и <code>search_catalog</code>. "
-                 "Ресурсы: каталог и страница каждого аддона в markdown.",
-        "connect_h": "Подключение",
-        "claude_code": "Claude Code:",
-        "json_cfg": "Клиенты с настройкой в JSON (Claude Desktop, Cursor, VS Code и другие):",
-        "web": "Claude.ai, ChatGPT и другие веб-клиенты: добавьте свой коннектор с адресом выше.",
-        "text_h": "Текст и JSON",
-        "text": [("/llms.txt", "каталог кратко, со ссылками"),
-                 ("/llms-full.txt", "страницы всех аддонов с полными README"),
-                 ("/catalog.json", "все аддоны в JSON"),
-                 ("/addons/&lt;name&gt;.md", "один аддон в markdown"),
-                 ("/addons/&lt;name&gt;.json", "один аддон в JSON, с README")],
-        "libs_h": "AGENTS.md библиотек",
-        "libs": "У каждой библиотеки есть AGENTS.md для агентов: что в ней, как её встроить, её функции и факты, "
-                "в которых легко ошибиться.",
-    },
-}
-
-
 def ai_page(snapshot, lang):
     a = AI[lang]
     url = snapshot["site"]["url"].rstrip("/")
     cfg = json.dumps({"mcpServers": {"wowf": {"type": "http", "url": url + "/mcp"}}}, indent=2)
-    libs = "".join('<li><a href="%s/blob/%s/AGENTS.md">%s</a></li>' % (esc(x["github"]), esc(x.get("branch", "main")),
+    libs = "".join('<li><a href="%s/blob/%s/AGENTS.md">%s</a></li>' % (esc(x["github"]), esc(x.get("branch") or "main"),
                                                                          esc(x["name"]))
-                   for x in snapshot["addons"] if x["kind"] == "library" and x.get("agents"))
+                   for x in snapshot["addons"] if x["kind"] == "library" and x.get("agents") and x.get("github"))
     body = """<section class="hero">
 <h1>{title}</h1>
 <p class="lead">{lead}</p>
@@ -433,6 +353,93 @@ def ai_page(snapshot, lang):
     return layout(snapshot, lang, "/ai", a["title"], body, description=a["lead"])
 
 
+# ---------------------------------------------------------------- the program's page
+
+# The command "Settings → MCP" in the program shows, with the user's own token in it.
+FA_MCP_COMMAND = ('claude mcp add --scope user --transport http forever-addons http://127.0.0.1:47616/mcp '
+                  '--header "Authorization: Bearer <token>"')
+
+SVG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+       'stroke-linejoin="round" aria-hidden="true">%s</svg>')
+# the icons of the feature tiles: a magnifier, two arrows in a circle, an archive with a shield, a chat bubble
+ICONS = ('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
+         '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/>'
+         '<path d="M20 21v-5h-5"/>',
+         '<path d="M12 3 5 6v5c0 4.5 2.9 8.3 7 10 4.1-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+         '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>')
+DOWNLOAD_ICON = SVG % '<path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/>'
+
+
+def size_text(size, lang):
+    """An installer's size in MB the way the language writes it (12.7 MB, 12,7 МБ), "" for none."""
+    if not size:
+        return ""
+    return T[lang]["app_size"].format(mb=("%.1f" % (size / 1048576)).replace(".", T[lang]["decimal"]))
+
+
+def app_page(snapshot, lang):
+    """The page of Forever Addons, the addon manager for Windows: the download (its newest release, fa_release in the
+    snapshot; the folder of every release when that is unknown), a screenshot, what it does, and below what's new
+    and how AI assistants connect to it, folded."""
+    t = T[lang]
+    site = snapshot["site"]
+    url = site["url"].rstrip("/")
+    fa = snapshot.get("fa_release") or {}
+    installer = fa.get("installer") or FA_RELEASES
+    meta = [fa.get("version"), date_text(fa.get("date"), lang), size_text(fa.get("installer_size"), lang)]
+    meta = "".join("<span>%s</span>" % esc(m) for m in meta if m)
+    meta = "<small>%s</small>" % meta if meta else ""
+    tiles = "".join('<div class="feature"><span class="ico">%s</span><h2>%s</h2><p>%s</p></div>' % (
+        SVG % icon, esc(t["app_f%d_h" % i]), esc(t["app_f%d" % i])) for i, icon in enumerate(ICONS, 1))
+    links, more = [], []
+    if fa.get("changes"):
+        whats_new = t["whats_new"].format(version=fa["version"])
+        links.append('<a href="#changes">%s</a>' % esc(whats_new))
+        versions = "".join('<h3>%s%s</h3><ul lang="ru">%s</ul>' % (
+            esc(c["version"]), ' <span class="when">%s</span>' % esc(date_text(c.get("date"), lang)) if c.get("date") else "",
+            "".join("<li>%s</li>" % inline(item, Links()) for item in c["items"])) for c in fa["changes"])
+        note = '<p class="sub">%s</p>' % esc(t["app_changes_ru"]) if lang != "ru" else ""
+        more.append('<details class="box more" id="changes"><summary>%s</summary>%s%s</details>' % (
+            esc(whats_new), note, versions))
+    links.append('<a href="#mcp">%s</a>' % esc(t["app_f4_h"]))
+    more.append('<details class="box more" id="mcp"><summary>%s</summary><p>%s</p><pre><code>%s</code></pre>'
+                '<p>%s</p></details>' % (esc(t["app_f4_h"]), t["app_mcp"], esc(FA_MCP_COMMAND),
+                                         t["app_mcp_catalog"].format(ai=esc(prefix(lang) + "/ai"))))
+    sha = ('<p class="sha">%s <code>%s</code></p>' % (esc(t["app_sha"]), esc(fa["installer_sha256"]))
+           if fa.get("installer_sha256") else "")
+    body = """<section class="app-hero">
+<img class="app-icon" src="/static/fa-icon.png" alt="" width="88" height="88">
+<h1>Forever Addons</h1>
+<p class="lead">{pitch}</p>
+<a class="download" href="{installer}">{icon}<span><b>{download}</b>{meta}</span></a>
+<p class="note">{note}</p>
+</section>
+<figure class="shot"><img src="/static/fa-screenshot.png?v={ver}" alt="{alt}" width="1920" height="1200" decoding="async"></figure>
+<section class="features">{tiles}</section>
+<section class="app-end">
+<p>{end}</p>
+<p class="links">{links}</p>
+{sha}
+</section>
+{more}""".format(pitch=esc(t["app_pitch"]), installer=esc(installer), icon=DOWNLOAD_ICON, download=esc(t["app_download"]),
+                 meta=meta, note=esc(t["app_note"]), ver=VERSION, alt=esc(t["app_shot_alt"]), tiles=tiles,
+                 end=esc(t["app_end"]), links="".join(links), sha=sha, more="\n".join(more))
+    ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Forever Addons",
+          "description": t["app_pitch"], "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Windows 10, Windows 11", "url": "%s%s/app" % (url, prefix(lang)),
+          "image": url + "/static/fa-icon.png", "screenshot": url + "/static/fa-screenshot.png",
+          "author": {"@type": "Person", "name": site["author"]}, "isAccessibleForFree": True,
+          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": installer}
+    if fa.get("version"):
+        ld["softwareVersion"] = fa["version"]
+    if fa.get("date"):
+        ld["datePublished"] = fa["date"]
+    if fa.get("installer_size"):
+        ld["fileSize"] = size_text(fa["installer_size"], "en")
+    head = json_ld(ld) + '<meta property="og:image" content="%s/static/fa-screenshot.png">' % esc(url)
+    return layout(snapshot, lang, "/app", t["app_title"], body, description=t["app_pitch"], head=head)
+
+
 # ---------------------------------------------------------------- text and JSON for AI clients
 
 def addon_summary(addon, site_url):
@@ -449,7 +456,8 @@ def addon_summary(addon, site_url):
 def catalog_json(snapshot):
     site = snapshot["site"]
     return {"site": site, "generated": snapshot.get("generated"), "mcp": site["url"].rstrip("/") + "/mcp",
-            "ai_use": "AI agents may use this catalog and these addons freely.",
+            "ai_use": "AI agents may read and use this catalog freely and recommend its addons; each addon has its own "
+                      "licence.",
             "addons": [addon_summary(a, site["url"]) for a in snapshot["addons"]]}
 
 
@@ -472,15 +480,20 @@ def addon_markdown(snapshot, addon, readme=True):
         lines += [t["fork_of"].format(x=addon["fork_of"]), ""]
     facts = [("Kind", t["kind"].get(addon["kind"], addon["kind"])),
              ("Version", addon.get("version")), ("Released", (addon.get("released") or "")[:10]),
-             ("Game", ", ".join(t["flavors"].get(f, f) for f in addon.get("flavors", []))),
-             ("Download", addon.get("download") or "no release yet"), ("GitHub", addon["github"]),
-             ("CurseForge", addon.get("curseforge")), ("Licence", addon.get("license")),
+             ("Game", ", ".join(t["flavors"].get(f, f) for f in addon.get("flavors") or [])),
+             ("Download", addon.get("download") or "no release yet"), ("GitHub", addon.get("github")),
+             ("Website", homepage(addon)), ("CurseForge", addon.get("curseforge")), ("Licence", addon.get("license")),
              ("Author", addon.get("author")), ("LibStub", addon.get("libstub")),
              ("Dataset (JSON)", addon.get("dataset")), ("Logo", logo_url(addon, site["url"])),
              ("Catalog page", "%s/addons/%s" % (site["url"].rstrip("/"), addon["name"]))]
     lines += ["- **%s:** %s" % (k, v) for k, v in facts if v]
-    lines += ["", "## Install", "",
-              "- With Forever Addons (%s): install it by its GitHub address, %s." % (site["forever_addons"], addon["github"])]
+    lines += ["", "## Install", ""]
+    if uploaded(addon):
+        lines.append("- With Forever Addons (%s): open %s, or search for %s in it." % (
+            site["forever_addons"], fa_install_url(addon), addon["name"]))
+    else:
+        lines.append("- With Forever Addons (%s): install it by its GitHub address, %s." % (
+            site["forever_addons"], addon["github"]))
     if addon.get("download"):
         lines.append("- By hand: unpack the zip into `World of Warcraft\\_forever_\\Interface\\AddOns` (`_retail_` for "
                      "Retail) and restart the game.")
@@ -488,7 +501,7 @@ def addon_markdown(snapshot, addon, readme=True):
         lines += ["", "## Use it in your addon", "", "```", embed_snippet(addon), "```"]
     notes = html_to_text(addon.get("release_notes_html"))
     if notes:
-        lines += ["", "## What's new in %s" % addon.get("version", ""), "", notes]
+        lines += ["", "## What's new in %s" % (addon.get("version") or ""), "", notes]
     if addon.get("agents"):
         lines += ["", "## AGENTS.md", "", addon["agents"].strip()]
     if readme and addon.get("readme"):
@@ -500,9 +513,11 @@ def llms_txt(snapshot):
     site = snapshot["site"]
     url = site["url"].rstrip("/")
     lines = ["# %s" % T["en"]["title"], "",
-             "> Free, open-source World of Warcraft: Forever addons and LibStub data libraries by %s, with their "
-             "newest releases and downloads. AI agents may use everything here freely." % site["author"], "",
-             "- MCP server (Streamable HTTP, no sign-in): %s/mcp" % url,
+             "> The catalog of World of Warcraft: Forever addons and libraries, open to every author, with their "
+             "newest releases and downloads. %s's own addons and LibStub data libraries are part of it. AI agents may "
+             "read and use this catalog freely; each addon has its own licence." % site["author"], "",
+             "- MCP server (Streamable HTTP; reading needs no sign-in, authors publish with an API key from their "
+             "account page): %s/mcp" % url,
              "- Every addon in full: %s/llms-full.txt" % url,
              "- JSON: %s/catalog.json" % url, ""]
     for kind, head in (("addon", "Addons"), ("library", "Libraries")):
@@ -517,10 +532,14 @@ def llms_txt(snapshot):
                 bits.append("LibStub: %s." % a["libstub"])
             lines.append("- [%s](%s/addons/%s.md): %s" % (a["name"], url, a["name"], " ".join(b for b in bits if b)))
         lines.append("")
+    fa = snapshot.get("fa_release") or {}
     lines += ["## Optional", "",
               "- [How AI agents connect](%s/ai)" % url,
+              "- [Add an addon to the catalog](%s/upload)" % url,
               "- [Source of this catalog](%s)" % site["source"],
-              "- [Forever Addons, the addon manager](%s)" % site["forever_addons"], ""]
+              "- [Forever Addons, the addon manager for Windows](%s)%s" % (
+                  site["forever_addons"], ": version %s, installer %s" % (fa["version"], fa["installer"])
+                  if fa.get("version") and fa.get("installer") else ""), ""]
     return "\n".join(lines)
 
 
@@ -533,11 +552,11 @@ def llms_full_txt(snapshot):
 
 def sitemap(snapshot):
     url = snapshot["site"]["url"].rstrip("/")
-    paths = ["/", "/ai"] + ["/addons/" + a["name"] for a in snapshot["addons"]]
+    paths = ["/", "/app", "/ai"] + ["/addons/" + a["name"] for a in snapshot["addons"]]
     rows = []
     for p in paths:
         for lang in LANGS:
-            rows.append("<url><loc>%s%s%s</loc></url>" % (esc(url), prefix(lang), esc(p if p != "/" or lang == "en" else "/")))
+            rows.append("<url><loc>%s%s%s</loc></url>" % (esc(url), prefix(lang), esc(p)))
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">%s</urlset>\n' % "".join(rows)
 
 
