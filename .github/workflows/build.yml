@@ -1,0 +1,75 @@
+name: build
+
+# Every push and pull request: the Go checks and the offline tests. A push to main also publishes its build, which
+# the pod's launcher (deploy/launcher.sh) pulls: the release build-<first 12 digits of the commit>, with the server
+# and the tests as static Linux binaries (amd64, arm64), gzipped, and SHA256SUMS. Only the newest builds are kept.
+# Nothing here needs a secret besides the workflow's own GITHUB_TOKEN.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then echo "not gofmt'd:"; echo "$out"; exit 1; fi
+      - name: go vet
+        run: go vet ./...
+      - name: The islands' bundle is built from web/src
+        run: go run ./tools/buildweb -check
+      - name: Offline tests
+        run: go test -count=1 ./...
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+        run: |
+          mkdir dist
+          for arch in amd64 arm64; do
+            GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "dist/wowf-linux-$arch" ./cmd/wowf
+            GOARCH=$arch go test -c -trimpath -o "dist/wowf-tests-linux-$arch" ./tests
+          done
+          gzip -9n dist/*
+          (cd dist && sha256sum *.gz > SHA256SUMS && cat SHA256SUMS)
+      - name: Publish the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-${GITHUB_SHA::12}"
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "$tag" --prerelease --latest=false \
+            --notes "Build of $GITHUB_SHA for the pod's launcher (deploy/launcher.sh)."
+      - name: Keep the newest 5 builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("build-"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+          while read -r tag; do
+            gh release delete "$tag" --cleanup-tag --yes
+          done

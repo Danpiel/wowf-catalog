@@ -28,30 +28,41 @@ licence.
 
 ## Working in this repository
 
-- Use the Python standard library only. The pod runs stock `python:3.13-alpine` with nothing installed, so code must work on Python 3.13.
-- `python3 -m wowf.selftest` must pass.
-  - The launcher on hive runs it before it switches to a new commit of `main`. A failing commit is never served, and the site stays on the old one.
-  - The tests are offline and use `tests/fixture/snapshot.json`.
-- Every push to `main` goes live within about two minutes. `https://foreveraddons.danpiel.net/healthz` names the live
-  commit.
-- The launcher runs the tests inside the live pod, with its environment (`WOWF_DATA` too): a test never reads the
-  environment's data folder, it makes a temporary one (`tests/test_portal.py`).
+- The server is Go (`cmd/wowf`, `internal/`); `go.mod` names the Go version. Keep dependencies few and pure Go
+  (CGO stays off: CI builds static Linux binaries). The pages' scripts are Preact islands in TypeScript (`web/src`).
+- `gofmt`, `go vet ./...` and `go test ./...` must pass; CI runs them on every push.
+  - The tests are offline and live in one package, `tests/` (one test binary). They use `tests/fixture/snapshot.json`
+    and the other fixtures there, embedded.
+  - The launcher on hive runs that test binary again before it switches to a new build. A failing commit is never
+    served, and the site stays on the one before.
+  - The launcher runs the tests with an empty environment, and a test never reads the server's environment or data
+    folder: it makes temporary ones (`tests/portal_test.go`).
+- After a change in `web/src`, run `go generate ./web` and commit `web/static/app.js` with it (CI checks that the
+  bundle matches its sources). Preact and @preact/signals are vendored in `web/vendor/node_modules`; no Node.js or
+  npm is needed. Every page must read and work without the islands: the server renders it whole, and an island
+  only takes over its part. An island gets its data from `<script type="application/json">` in the page; the
+  Content-Security-Policy allows no inline code.
+- Every push to `main` goes live within about five minutes: CI tests it and publishes the build (the release
+  `build-<commit>`), and the pod's launcher (`deploy/launcher.sh`) pulls it. `https://foreveraddons.danpiel.net/healthz`
+  names the live commit.
 - Run `deploy/apply.sh` only when something in `deploy/` changes.
 - Add an addon or library to `catalog.json`.
   - Its repository needs a `.toc` at the root and releases made by the BigWigs packager (`release.json`).
   - A logo goes in `.github/logo.png` of its repository (PNG, square, 400x400 is plenty).
   - A library needs `libstub` and `dataset` fields.
-- Page texts live in every language of the WoW game client in `wowf/texts.py` (`T`, `AI`): English (`en`, no URL prefix), Russian
-  (`ru`), German (`de`), French (`fr`), Spanish (`es`), Italian (`it`), Brazilian Portuguese (`pt-br`), Korean (`ko`),
-  Simplified Chinese (`zh-cn`) and Traditional Chinese (`zh-tw`). `pages.LANGS` lists them; change all of them together
-  (a test fails when a language lacks a key or a placeholder).
+- Page texts live in every language of the WoW game client in `internal/texts/pages.json` (`T`, `AI`): English (`en`,
+  no URL prefix), Russian (`ru`), German (`de`), French (`fr`), Spanish (`es`), Italian (`it`), Brazilian Portuguese
+  (`pt-br`), Korean (`ko`), Simplified Chinese (`zh-cn`) and Traditional Chinese (`zh-tw`). `texts.Langs` lists them;
+  change all of them together (a test fails when a language lacks a key or a placeholder).
   - An unprefixed HTML page (`/`, `/ai`, `/addons/<name>`) answers `302` to the visitor's language when the `lang`
-    cookie (set by the language menu, `static/app.js`) or `Accept-Language` asks for another one.
+    cookie (set by the language menu, `web/src/page.ts`) or `Accept-Language` asks for another one.
   - The `.md`, `.json` and llms texts stay English.
 - Use LF line endings only, with no BOM (see `.gitattributes`).
 - The repository is public, so it holds no tokens or secrets. Battle.net's client ID and secret and the site
   owner (`WOWF_OWNERS`) live only in the Kubernetes Secret `wowf-secrets`, which the site owner makes by hand
   (README.md); the database keeps hashes of session cookies, API keys and upload addresses, never the values.
-- Accounts, uploads and moderation: `wowf/portal.py` (pages `/account`, `/upload`, `/admin`, the `/api/v1` calls,
-  `/files/`, Battle.net sign-in), `wowf/db.py` (SQLite, WAL), `wowf/uploads.py` (the zip checks and the catalog
-  records); their texts are in `wowf/portal_texts.py` (`P` in every language, `ADMIN` in English and Russian).
+  CI needs no secret besides its own `GITHUB_TOKEN`.
+- Accounts, uploads and moderation: `internal/portal` (pages `/account`, `/upload`, `/admin`, the `/api/v1` calls,
+  `/files/`, Battle.net sign-in), `internal/db` (SQLite through modernc.org/sqlite, WAL; the schema the Python server
+  made, read as it is), `internal/uploads` (the zip checks and the catalog records); their texts are in
+  `internal/texts/portal.json` (`P` in every language, `ADMIN` in English and Russian).

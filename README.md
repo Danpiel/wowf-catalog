@@ -1,6 +1,6 @@
 # wowf-catalog
 
-[![test](https://github.com/Danpiel/wowf-catalog/actions/workflows/test.yml/badge.svg)](https://github.com/Danpiel/wowf-catalog/actions/workflows/test.yml)
+[![build](https://github.com/Danpiel/wowf-catalog/actions/workflows/build.yml/badge.svg)](https://github.com/Danpiel/wowf-catalog/actions/workflows/build.yml)
 
 **Forever Addons** (https://foreveraddons.danpiel.net) is an open catalog of World of Warcraft: Forever addons and libraries.
 
@@ -71,8 +71,8 @@ claude mcp add --transport http forever-addons https://foreveraddons.danpiel.net
 
 ## How it works
 
-[`catalog.json`](catalog.json) lists Danpiel's GitHub repositories. The server (`wowf/`, Python standard library only)
-reads each one again every ten minutes, without the GitHub API and without a token:
+[`catalog.json`](catalog.json) lists Danpiel's GitHub repositories. The server (Go: [`cmd/wowf`](cmd/wowf) and
+[`internal/`](internal)) reads each one again every ten minutes, without the GitHub API and without a token:
 
 - **Repository files.** From raw.githubusercontent.com it reads:
   - the `.toc`, README.md, AGENTS.md and LICENSE;
@@ -82,30 +82,49 @@ reads each one again every ten minutes, without the GitHub API and without a tok
 
 The last good read is kept on disk. If GitHub does not answer, the site keeps showing it.
 
-Uploaded addons live in a SQLite database and a folder of zips (`WOWF_DATA`, see `wowf/portal.py`, `db.py` and `uploads.py`).
+Uploaded addons live in a SQLite database and a folder of zips (`WOWF_DATA`, see `internal/portal`, `internal/db`
+and `internal/uploads`).
 
 - The catalog joins them with the GitHub ones. An uploaded record has `"source": "upload"`, no `repo`, and a `download` on this site under `/files/<name>/`.
 - An upload by the site owner under a name from `catalog.json` gives that addon its newer version.
 
 To add a GitHub-tracked addon, add it to `catalog.json` and push.
 
+### The pages
+
+The server renders every page in full, so they read and work without scripts, and search engines see them whole
+(canonical and hreflang links, JSON-LD). Where a page has something to do, a [Preact](https://preactjs.com) island
+takes over its part:
+
+- the catalog: search, game and kind filters, newest first, kept in the address (`?q=&game=&kind=&sort=`);
+- uploads: the zip goes up with a progress bar and the answer shows on the page;
+- the account: API keys made and revoked in place, an addon's texts and logo saved without leaving the page;
+- moderation: the buttons act through `/api/v1` and the lists refresh.
+
+An island reads its data from JSON in the page (`<script type="application/json">`), so the Content-Security-Policy
+allows scripts from this site only and no inline code. The islands are TypeScript in [`web/src`](web/src); Preact and
+@preact/signals are vendored in `web/vendor` (MIT). `go generate ./web` bundles them into `web/static/app.js` with
+esbuild's Go API, so Node.js and npm are not needed. The bundle is committed, and CI checks that it matches `web/src`.
+
 ## Run it locally
 
 ```
-python3 -m wowf.server --port 8080                 # reads GitHub
-python3 -m wowf.server --offline tests/fixture/snapshot.json
-python3 -m wowf.selftest                           # the offline tests
+go run ./cmd/wowf --port 8080                      # reads GitHub
+go run ./cmd/wowf --offline tests/fixture/snapshot.json
+go test ./...                                      # the offline tests
+go generate ./web                                  # after a change in web/src
 ```
 
 To try accounts and uploads without Battle.net, sign in as a made-up user (this computer only):
 
 ```
 WOWF_DATA=/tmp/wowf-data WOWF_DEV_LOGIN=1 WOWF_PUBLIC_URL=http://127.0.0.1:8080 WOWF_OWNERS='Dev#1000' \
-  python3 -m wowf.server --offline tests/fixture/snapshot.json
+  go run ./cmd/wowf --offline tests/fixture/snapshot.json
 # then open http://127.0.0.1:8080/auth/dev?tag=Dev%231000&next=/account
 ```
 
-Python 3.13 or newer.
+Go 1.26 or newer. The database is SQLite through modernc.org/sqlite (pure Go), so the binary is static and needs no C
+compiler.
 
 ## Deploy
 
@@ -118,16 +137,29 @@ The site runs on the hive cluster in the namespace `wowf`.
   - their TLS certificates from cert-manager.
 - external-dns makes the DNS records.
 
-The pod runs stock `python:3.13-alpine` with [`deploy/launcher.py`](deploy/launcher.py), so no image is built and CI holds no credentials. The launcher checks `main` every two minutes. On a new commit it:
+No image is built and the cluster holds no credentials:
 
-1. downloads it;
-2. runs `python3 -m wowf.selftest`;
-3. starts the new server beside the old one on the same port;
-4. stops the old server once the new one is ready.
+1. CI ([`build.yml`](.github/workflows/build.yml)) tests every push. For a commit of `main` it then publishes the
+   release `build-<first 12 digits of the commit>`: the server and the offline tests as static Linux binaries for
+   amd64 and arm64, gzipped, and `SHA256SUMS`. It keeps the newest five builds and needs only its own `GITHUB_TOKEN`.
+2. The pod runs stock `alpine` with [`deploy/launcher.sh`](deploy/launcher.sh) (busybox `sh`). Every two minutes the
+   launcher reads `main`'s commit from GitHub's public ref list (the one git reads; no API, no rate limit), which also
+   lists the build tags. Once a newer commit has its build, the launcher:
+   1. downloads it and checks it against `SHA256SUMS`;
+   2. runs its tests once more, in the pod;
+   3. starts the new server beside the old one on the same port (SO_REUSEPORT);
+   4. stops the old server once the new one is ready.
 
-A commit that fails its tests is never served. `https://foreveraddons.danpiel.net/healthz` shows the commit that is live.
+A push to `main` is live in about five minutes. A commit whose tests fail is never served, and the site stays on the
+one before. `https://foreveraddons.danpiel.net/healthz` shows the commit that is live.
 
 Run `deploy/apply.sh` (kubectl context `hive`) once, and again only when something in `deploy/` changes.
+
+**From the Python server to Go (once).** The Python pod's launcher cannot run the Go commit: its tests fail there,
+so it keeps serving the last Python commit. After the merge to `main`, wait until CI has published the build
+(the release `build-<commit>`), then run `deploy/apply.sh`: the pod restarts on alpine and the launcher pulls the Go
+build. The Go server reads the same `wowf.sqlite3` on the volume `wowf-data`. To go back, apply `deploy/` from the
+last Python commit.
 
 ### Accounts and uploads: one-time setup
 

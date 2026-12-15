@@ -1,3 +1,8 @@
-__pycache__/
-*.pyc
+# build output (go build ./cmd/wowf, the CI build)
+/wowf
+/wowf.exe
+/dist/
+# the snapshot a local run keeps (--cache)
 /cache/
+# the Python fixture generator (tests/fixture/pythondb/make.py)
+__pycache__/

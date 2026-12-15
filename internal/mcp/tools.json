@@ -1,0 +1,177 @@
+{
+ "read": [
+  {
+   "name": "list_addons",
+   "title": "List addons",
+   "description": "Every addon and library in the catalog: name, kind, what it does, newest version, the games it supports and its download link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {"type": "string", "enum": ["addon", "library"], "description": "Only addons or only libraries."},
+     "game": {"type": "string", "enum": ["forever", "retail", "classic"], "description": "Only those that support this game: WoW Forever, Retail or Classic Era."}
+    },
+    "additionalProperties": false
+   },
+   "annotations": {"readOnlyHint": true, "openWorldHint": false}
+  },
+  {
+   "name": "get_addon",
+   "title": "Get an addon",
+   "description": "Everything about one addon or library: facts, download, how to install it (or embed it, for a library), what's new in its newest release, its AGENTS.md and README.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {"type": "string", "description": "The addon's name, as list_addons gives it (any case)."},
+     "readme": {"type": "boolean", "description": "Include the whole README (default true)."}
+    },
+    "required": ["name"],
+    "additionalProperties": false
+   },
+   "annotations": {"readOnlyHint": true, "openWorldHint": false}
+  },
+  {
+   "name": "search_catalog",
+   "title": "Search the catalog",
+   "description": "Finds addons and libraries by words in their names, descriptions and READMEs (for example 'loot', 'reputation', 'mouseover', 'recipes').",
+   "inputSchema": {
+    "type": "object",
+    "properties": {"query": {"type": "string", "description": "Words to look for."}},
+    "required": ["query"],
+    "additionalProperties": false
+   },
+   "annotations": {"readOnlyHint": true, "openWorldHint": false}
+  }
+ ],
+ "write": [
+  {
+   "name": "whoami",
+   "title": "Who am I",
+   "description": "The account the API key belongs to (BattleTag, role) and its addons with their review status.",
+   "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
+   "annotations": {"readOnlyHint": true, "openWorldHint": false}
+  },
+  {
+   "name": "upload_addon",
+   "title": "Upload an addon",
+   "description": "Starts an upload of an addon's zip: a new addon or a new version of one of yours. Returns a one-time address; PUT the zip's bytes there within an hour (curl -T MyAddon.zip <address>). The zip holds the addon's folder with its toc (MyAddon/MyAddon.toc; several folders are fine) and a new '## Version:' in the toc; up to 25 MB, game files only (Lua, XML, textures, sounds, fonts, texts). The answer to the PUT says whether the addon is in the catalog or waits for review (only an addon's first version is reviewed).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {"type": "string", "description": "The addon's folder, only when the zip has several."},
+     "changelog": {"type": "string", "description": "What's new in this version (Markdown)."}
+    },
+    "additionalProperties": false
+   },
+   "annotations": {"readOnlyHint": false, "destructiveHint": false, "openWorldHint": false}
+  },
+  {
+   "name": "upload_addon_from_url",
+   "title": "Upload an addon from a GitHub release",
+   "description": "Uploads the addon zip attached to a GitHub release (a new addon or a new version of one of yours) and answers whether it is in the catalog or waits for review. Only https://github.com/<owner>/<repo>/releases/download/<tag>/<file>.zip addresses.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {"type": "string", "description": "The release asset's address."},
+     "name": {"type": "string", "description": "The addon's folder, only when the zip has several."},
+     "changelog": {"type": "string", "description": "What's new in this version (Markdown)."}
+    },
+    "required": ["url"],
+    "additionalProperties": false
+   },
+   "annotations": {"readOnlyHint": false, "destructiveHint": false, "openWorldHint": true}
+  },
+  {
+   "name": "my_addons",
+   "title": "My addons",
+   "description": "Your uploaded addons: review status, the moderator's note, versions and download links.",
+   "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
+   "annotations": {"readOnlyHint": true, "openWorldHint": false}
+  },
+  {
+   "name": "update_addon_info",
+   "title": "Edit an addon's page",
+   "description": "Changes the catalog page of one of your addons: its title, description (Markdown, shown as the README), website, license or kind. Fields left out stay as they are.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {"type": "string"},
+     "title": {"type": "string"},
+     "description": {"type": "string"},
+     "homepage": {"type": "string", "description": "An https:// address, or empty."},
+     "license": {"type": "string"},
+     "kind": {"type": "string", "enum": ["addon", "library"]}
+    },
+    "required": ["name"],
+    "additionalProperties": false
+   },
+   "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}
+  }
+ ],
+ "owner": [
+  {
+   "name": "review_queue",
+   "title": "Review queue",
+   "description": "(Site owner) Addons whose first version waits for review: author, versions with toc fields, file count, download link, changelog, README and earlier review notes.",
+   "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
+   "annotations": {"readOnlyHint": true, "openWorldHint": false}
+  },
+  {
+   "name": "moderate_addon",
+   "title": "Approve, reject, take down or restore an addon",
+   "description": "(Site owner) approve publishes the addon and its waiting versions; reject turns it down (the note is shown to the author); hide takes a published addon out of the catalog; restore puts it back; delete removes the addon, its versions and zips, and frees its name.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {"type": "string"},
+     "action": {"type": "string", "enum": ["approve", "reject", "hide", "restore", "delete"]},
+     "note": {"type": "string", "description": "For the author: why."}
+    },
+    "required": ["name", "action"],
+    "additionalProperties": false
+   },
+   "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": false}
+  },
+  {
+   "name": "set_version_hidden",
+   "title": "Hide or show a version",
+   "description": "(Site owner) Hides one version of an addon (the catalog then offers the newest one left) or shows it again.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {"name": {"type": "string"}, "version": {"type": "string"}, "hidden": {"type": "boolean"}},
+    "required": ["name", "version", "hidden"],
+    "additionalProperties": false
+   },
+   "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": false}
+  },
+  {
+   "name": "block_author",
+   "title": "Block or unblock an author",
+   "description": "(Site owner) A blocked author can't sign in or upload, their keys stop working and their addons leave the catalog. user: the account's number, Battle.net id or BattleTag.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {"user": {"type": "string"}, "blocked": {"type": "boolean"}},
+    "required": ["user", "blocked"],
+    "additionalProperties": false
+   },
+   "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": false}
+  },
+  {
+   "name": "add_review",
+   "title": "Add a review note",
+   "description": "(Site owner, or an AI reviewer with the owner's key) Records a review of an addon waiting in the queue: verdict ok, concern, reject or note, with the reasons. It changes nothing by itself; the site owner sees it next to the addon in the queue.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {"type": "string"},
+     "version": {"type": "string"},
+     "verdict": {"type": "string", "enum": ["ok", "concern", "reject", "note"]},
+     "note": {"type": "string"},
+     "reviewer": {"type": "string", "description": "Who reviewed, e.g. ai:claude."}
+    },
+    "required": ["name", "verdict", "note"],
+    "additionalProperties": false
+   },
+   "annotations": {"readOnlyHint": false, "destructiveHint": false, "openWorldHint": false}
+  }
+ ]
+}

@@ -1,7 +1,8 @@
 # The Forever Addons catalog (foreveraddons.danpiel.net; wowf.danpiel.net, its former address, redirects there) on
-# hive. Applied by deploy/apply.sh, which also makes the ConfigMap wowf-launcher from deploy/launcher.py and fills in
-# @LAUNCHER_SHA@. The pod runs stock python:3.13-alpine; the launcher pulls each commit of Danpiel/wowf-catalog@main
-# by itself, so code changes need no apply and no CI credentials.
+# hive. Applied by deploy/apply.sh, which also makes the ConfigMap wowf-launcher from deploy/launcher.sh and fills in
+# @LAUNCHER_SHA@. The pod runs stock alpine; the launcher pulls the build CI publishes for each commit of
+# Danpiel/wowf-catalog@main (the release build-<commit>), tests it and switches to it, so code changes need no apply
+# and the cluster needs no credentials.
 #
 # Accounts and uploads keep their database and zips on the volume wowf-data (/data). Battle.net sign-in and the site
 # owner come from the Secret wowf-secrets, which the site owner makes by hand (README.md, "Accounts and uploads"):
@@ -105,9 +106,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: wowf
-          image: python:3.13-alpine
+          image: alpine:3.25
           imagePullPolicy: IfNotPresent
-          command: ["python3", "-u", "/launcher/launcher.py"]
+          command: ["/bin/sh", "/launcher/launcher.sh"]
           env:
             - { name: WOWF_REPO, value: Danpiel/wowf-catalog }
             - { name: WOWF_BRANCH, value: main }
@@ -117,7 +118,6 @@ spec:
             - { name: WOWF_DATA, value: /data }
             - { name: WOWF_PUBLIC_URL, value: "https://foreveraddons.danpiel.net" }
             - { name: WOWF_OLD_HOSTS, value: wowf.danpiel.net }
-            - { name: PYTHONDONTWRITEBYTECODE, value: "1" }
             - { name: HOME, value: /tmp }
           envFrom:
             - secretRef:
@@ -155,7 +155,7 @@ spec:
           configMap:
             name: wowf-launcher
         - name: work
-          emptyDir: { sizeLimit: 256Mi }
+          emptyDir: { sizeLimit: 512Mi }
         - name: tmp
           emptyDir: { sizeLimit: 64Mi }
         - name: data
