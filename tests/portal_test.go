@@ -203,9 +203,20 @@ func TestReleaseURLs(t *testing.T) {
 type fakeStore struct {
 	mu      sync.Mutex
 	rebuilt int
+	snap    *catalog.Snapshot // (nil: the catalog is starting)
 }
 
-func (s *fakeStore) Snapshot() *catalog.Snapshot { return nil }
+func (s *fakeStore) Snapshot() *catalog.Snapshot {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.snap
+}
+
+func (s *fakeStore) set(snap *catalog.Snapshot) {
+	s.mu.Lock()
+	s.snap = snap
+	s.mu.Unlock()
+}
 func (s *fakeStore) Rebuild() {
 	s.mu.Lock()
 	s.rebuilt++
@@ -225,7 +236,7 @@ func newMod(t *testing.T) *mod {
 	env := map[string]string{"WOWF_DATA": filepath.Join(dir, "data"), "WOWF_OWNERS": "Boss#1111"}
 	store := &fakeStore{}
 	p, err := portal.New(portal.ConfigFromEnv(func(k string) string { return env[k] }, "https://example.test"), store,
-		[]string{"dMouseOverCasts"})
+		[]db.Entry{{Name: "dMouseOverCasts"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -544,7 +555,7 @@ func newPortalSite(t *testing.T) *portalSite {
 		"WOWF_PUBLIC_URL": public}
 	store := server.NewStore(nil)
 	p, err := portal.New(portal.ConfigFromEnv(func(k string) string { return env[k] }, "https://example.test"), store,
-		[]string{"dMouseOverCasts"})
+		[]db.Entry{{Name: "dMouseOverCasts"}})
 	if err != nil {
 		t.Fatal(err)
 	}

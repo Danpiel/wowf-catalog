@@ -291,12 +291,13 @@ func AIPage(snap *catalog.Snapshot, lang string) string {
 <section class="box"><h2>%s</h2>
 <p>%s</p><pre><code>claude mcp add --transport http wowf %s/mcp</code></pre>
 <p>%s</p><pre><code>%s</code></pre>
-<p>%s</p></section>
+<p>%s</p>
+<p>%s</p><pre><code>claude mcp add --transport http forever-addons-catalog %s/mcp/author</code></pre></section>
 <section class="box"><h2>%s</h2><ul>%s</ul></section>
 <section class="box"><h2>%s</h2><p>%s</p><ul>%s</ul></section>`,
 		esc(a.Str("title")), esc(a.Str("lead")), esc(a.Str("mcp_h")), esc(a.Str("mcp")), esc(url), a.Str("tools"),
 		esc(a.Str("connect_h")), esc(a.Str("claude_code")), esc(url), esc(a.Str("json_cfg")), esc(cfg), esc(a.Str("web")),
-		esc(a.Str("text_h")), text.String(), esc(a.Str("libs_h")), esc(a.Str("libs")), libs.String())
+		esc(a.Str("author")), esc(url), esc(a.Str("text_h")), text.String(), esc(a.Str("libs_h")), esc(a.Str("libs")), libs.String())
 	return Layout(snap, lang, Page{Path: "/ai", Title: a.Str("title"), Body: body, Description: a.Str("lead")})
 }
 

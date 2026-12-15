@@ -3,13 +3,15 @@
 //
 // Who may do what:
 //   - anyone: read the catalog, download published addons;
-//   - a signed-in author (a session cookie, or an API key as "Authorization: Bearer fa_..."): upload addons, edit
-//     their own addons' texts and logo, make and revoke their keys;
+//   - a signed-in author (a session cookie; an MCP client signed in with OAuth, oauth.go, sending "Authorization:
+//     Bearer fao_..."; or an API key as "Authorization: Bearer fa_..."): upload addons, edit their own addons'
+//     texts and logo, make and revoke their keys, disconnect their clients;
 //   - the site owner (WOWF_OWNERS names their BattleTag or Battle.net account number): their uploads publish at
 //     once; they approve, reject, take down and put back addons, hide versions and block authors.
 //
 // An addon's first version from another author waits in the review queue; once the site owner approves the addon,
-// its next versions go out at once.
+// its next versions go out at once. The addons of catalog.json are the site owner's, and the owner's account is
+// their author (Portal.ClaimCatalog); their pages follow their GitHub repositories.
 //
 // Settings come from the environment: WOWF_DATA (the folder for the database and the zips; without it uploads and
 // accounts are off), WOWF_BNET_CLIENT_ID and WOWF_BNET_CLIENT_SECRET (a Battle.net OAuth client), WOWF_OWNERS,
@@ -110,16 +112,18 @@ type Portal struct {
 	files      string
 	incoming   string
 	store      Store
-	ownerNames map[string]bool
-	mu         sync.Mutex // (moving a zip into place and recording it)
+	entries    []db.Entry      // the addons of catalog.json
+	ownerNames map[string]bool // their names, lowercased
+	mu         sync.Mutex      // (moving a zip into place and recording it)
 	genMu      sync.Mutex
 	generation int64
 	// HTTP is the client that talks to Battle.net (tests replace it).
 	HTTP *http.Client
 }
 
-// New opens the portal's database and folders.
-func New(cfg *Config, store Store, ownerNames []string) (*Portal, error) {
+// New opens the portal's database and folders. entries are the addons of catalog.json, which belong to the site
+// owner.
+func New(cfg *Config, store Store, entries []db.Entry) (*Portal, error) {
 	d, err := db.Open(filepath.Join(cfg.Data, "wowf.sqlite3"))
 	if err != nil {
 		return nil, err
@@ -132,11 +136,19 @@ func New(cfg *Config, store Store, ownerNames []string) (*Portal, error) {
 			return nil, err
 		}
 	}
-	for _, n := range ownerNames {
-		p.ownerNames[strings.ToLower(n)] = true
+	for _, e := range entries {
+		if e.Kind == "" {
+			e.Kind = "addon"
+		}
+		p.entries = append(p.entries, e)
+		p.ownerNames[strings.ToLower(e.Name)] = true
 	}
 	p.generation, _ = d.Generation()
 	p.cleanIncoming(time.Hour)
+	if _, err := p.ClaimCatalog(nil); err != nil {
+		d.Close()
+		return nil, err
+	}
 	return p, nil
 }
 
@@ -232,13 +244,21 @@ func (p *Portal) viewer(r *http.Request) (*db.User, string) {
 	return u, csrf
 }
 
-// Bearer is the user of an "Authorization: Bearer" header (nil when the key is wrong) and whether there was one.
+// Bearer is the user of an "Authorization: Bearer" header with an API key or an OAuth access token (nil when it is
+// wrong, revoked or expired) and whether there was one.
 func (p *Portal) Bearer(r *http.Request) (*db.User, bool) {
 	auth := r.Header.Get("Authorization")
 	if len(auth) < 7 || !strings.EqualFold(auth[:7], "bearer ") {
 		return nil, false
 	}
-	u, err := p.DB.TokenUser(strings.TrimSpace(auth[7:]))
+	token := strings.TrimSpace(auth[7:])
+	var u *db.User
+	var err error
+	if strings.HasPrefix(token, "fao_") {
+		u, err = p.DB.GrantUser(token)
+	} else {
+		u, err = p.DB.TokenUser(token)
+	}
 	if err != nil {
 		log.Printf("wowf: API key: %v", err)
 	}
@@ -282,11 +302,47 @@ func (p *Portal) IsOwner(bnetID, battletag string) bool {
 	return p.Cfg.Owners[strings.ToLower(bnetID)] || p.Cfg.Owners[strings.ToLower(battletag)]
 }
 
-// ------------------------------------------------------------------ routing
+// ClaimCatalog makes the site owner (user, or the first owner account that has signed in) the author of the
+// catalog.json addons that have no record yet (db.Claim). Runs at start and at each sign-in of the owner.
+func (p *Portal) ClaimCatalog(user *db.User) ([]string, error) {
+	if user == nil {
+		owners, err := p.DB.Owners()
+		if err != nil {
+			return nil, err
+		}
+		for _, u := range owners {
+			if p.IsOwner(u.BnetID, u.BattleTag) {
+				user = u
+				break
+			}
+		}
+	}
+	if user == nil || user.Role != "owner" || len(p.entries) == 0 {
+		return nil, nil
+	}
+	return p.DB.Claim(user.ID, p.entries)
+}
 
-// Owns reports whether the portal answers this path besides /api/v1, /auth/, /files/, /account, /upload and
-// /admin.
-func (p *Portal) Owns(path string) bool { return false }
+// catalogEntry is an addon's record in the catalog as it is shown now (nil when it is not in the catalog).
+func (p *Portal) catalogEntry(name string) *catalog.Addon {
+	if p.store == nil {
+		return nil
+	}
+	snap := p.store.Snapshot()
+	if snap == nil {
+		return nil
+	}
+	for _, a := range snap.Addons {
+		if strings.EqualFold(a.Name, name) {
+			return a
+		}
+	}
+	return nil
+}
+
+func (p *Portal) githubTracked(name string) bool { return p.ownerNames[strings.ToLower(name)] }
+
+// ------------------------------------------------------------------ routing
 
 // Dispatch answers the portal's requests; false for a path that is not the portal's. path has no language prefix;
 // lang is the page's language.
@@ -299,13 +355,15 @@ func (p *Portal) Dispatch(w http.ResponseWriter, r *http.Request, path, lang str
 		err = p.api(w, r)
 	case strings.HasPrefix(path, "/auth/"):
 		err = p.auth(w, r, path)
+	case strings.HasPrefix(path, "/oauth/") || strings.HasPrefix(path, "/.well-known/"):
+		err = p.oauth(w, r, path, lang)
 	case strings.HasPrefix(path, "/files/") && get:
 		err = p.serveFile(w, r, path)
 	case (path == "/account" || path == "/upload" || path == "/admin") && get:
 		user, csrf := p.viewer(r)
 		err = p.page(w, r, path, lang, user, csrf, pageExtra{})
-	case m == "POST" && (path == "/account/token" || path == "/account/token/revoke" || path == "/account/addon" ||
-		path == "/upload" || path == "/admin/action"):
+	case m == "POST" && (path == "/account/token" || path == "/account/token/revoke" ||
+		path == "/account/grant/revoke" || path == "/account/addon" || path == "/upload" || path == "/admin/action"):
 		err = p.form(w, r, path)
 	default:
 		return false
@@ -333,9 +391,17 @@ func (p *Portal) answerError(w http.ResponseWriter, r *http.Request, path string
 
 // ------------------------------------------------------------------ MCP
 
-// MCP is the MCP server for a request: the write tools with the caller's account.
-func (p *Portal) MCP(r *http.Request, snap *catalog.Snapshot) *mcp.Server {
+// MCP is the MCP server for a request to path (/mcp or /mcp/author): the write tools with the caller's account.
+// nil when it answered already: /mcp/author without a working token, and an expired or revoked OAuth token on
+// /mcp, get a 401 that sends the client to sign in (OAuth).
+func (p *Portal) MCP(w http.ResponseWriter, r *http.Request, path string, snap *catalog.Snapshot) *mcp.Server {
 	user, keyGiven := p.Bearer(r)
+	auth := r.Header.Get("Authorization")
+	oauthToken := len(auth) > 7 && strings.HasPrefix(strings.TrimSpace(auth[7:]), "fao_")
+	if user == nil && (path == "/mcp/author" || (keyGiven && oauthToken)) {
+		p.unauthorized(w, r, path, keyGiven)
+		return nil
+	}
 	srv := &mcp.Server{Snap: snap, Writer: p, KeyGiven: keyGiven}
 	if user != nil {
 		srv.User = user

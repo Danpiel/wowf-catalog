@@ -1,9 +1,10 @@
 // Package mcp is the catalog's MCP server: JSON-RPC 2.0 over Streamable HTTP, stateless. POST /mcp takes one message
 // (or a batch, as older clients send) and answers with JSON; notifications get 202 and no body.
 //
-// Reading needs nothing. The tools that upload and change addons need an author's sign-in (an API key from /account,
-// or an OAuth token) as the header "Authorization: Bearer <key>"; the moderation tools are listed only for the site
-// owner.
+// Reading needs nothing. The tools that upload and change addons need the author signed in: at /mcp/author the
+// client signs in with OAuth (internal/portal/oauth.go: Battle.net in the browser, then refresh tokens), or it sends
+// an API key from /account as the header "Authorization: Bearer <key>". The moderation tools are listed only for
+// the site owner.
 package mcp
 
 import (
@@ -26,10 +27,12 @@ var Protocols = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"}
 const instructions = "Forever Addons: an open catalog of World of Warcraft: Forever addons and LibStub data libraries, with their " +
 	"newest releases. Use list_addons to see them all, get_addon for one addon's details (download, install, " +
 	"release notes, README and, for libraries, AGENTS.md), and search_catalog to find one by what it does. " +
-	"Authors publish addons here: with an API key from the site's /account page sent as 'Authorization: Bearer " +
-	"<key>', upload_addon (a one-time upload address for the zip) or upload_addon_from_url (a zip in a GitHub " +
-	"release) add a new addon or a new version; whoami and my_addons show the author's addons and their review " +
-	"status. An addon's first version waits for the site owner's review; later versions go out at once."
+	"Authors publish addons here. Signed in (connected to the server's /mcp/author address, which signs the author " +
+	"in with Battle.net through OAuth and renews the access by itself; or with an API key from the site's /account " +
+	"page sent as 'Authorization: Bearer <key>'), upload_addon (a one-time upload address for the zip) or " +
+	"upload_addon_from_url (a zip in a GitHub release) add a new addon or a new version; whoami and my_addons show " +
+	"the author's addons and their review status. An addon's first version waits for the site owner's review; later " +
+	"versions go out at once."
 
 // Error is a JSON-RPC error.
 type Error struct {

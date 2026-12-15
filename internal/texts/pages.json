@@ -977,11 +977,12 @@
    "lead": "AI agents, assistants and the tools they drive may use everything in this catalog freely, without asking: read it, quote it, recommend these addons to people, and embed the libraries in the addons they write. The libraries and their data are MIT; copies of the data keep the credit line in each library's NOTICE.md.",
    "mcp_h": "MCP server",
    "mcp": "Remote MCP over Streamable HTTP; reading the catalog needs no sign-in:",
-   "tools": "Tools: <code>list_addons</code> (filter by kind or game), <code>get_addon</code> (everything about one: versions, download, install, release notes, README, AGENTS.md) and <code>search_catalog</code>. Authors publish with an API key from their account page (<code>Authorization: Bearer</code>): <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> and <code>whoami</code>; an addon's first version waits for review. Resources: the catalog and each addon's page as markdown.",
+   "tools": "Tools: <code>list_addons</code> (filter by kind or game), <code>get_addon</code> (everything about one: versions, download, install, release notes, README, AGENTS.md) and <code>search_catalog</code>. Signed-in authors (OAuth with Battle.net at <code>/mcp/author</code>, which the assistant renews by itself, or an API key from their account page as <code>Authorization: Bearer</code>) also get: <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> and <code>whoami</code>; an addon's first version waits for review. Resources: the catalog and each addon's page as markdown.",
    "connect_h": "Connect",
    "claude_code": "Claude Code:",
    "json_cfg": "Clients configured with JSON (Claude Desktop, Cursor, VS Code and others):",
    "web": "Claude.ai, ChatGPT and other web clients: add a custom connector with the URL above.",
+   "author": "Authors who publish connect to /mcp/author instead. The assistant signs you in through this site with Battle.net and renews its access by itself (in Claude Code: /mcp, then Authenticate):",
    "text_h": "Plain text and JSON",
    "text": [
     [
@@ -1013,11 +1014,12 @@
    "lead": "ИИ-агенты, ассистенты и программы, которыми они управляют, могут свободно и без спроса пользоваться всем, что есть в каталоге: читать, цитировать, советовать эти аддоны людям и встраивать библиотеки в аддоны, которые пишут. Библиотеки и их данные под лицензией MIT; в копиях данных сохраняется строка об источниках из NOTICE.md библиотеки.",
    "mcp_h": "MCP-сервер",
    "mcp": "Удалённый MCP по Streamable HTTP; читать каталог можно без входа:",
-   "tools": "Инструменты: <code>list_addons</code> (с фильтром по типу или игре), <code>get_addon</code> (всё об одном аддоне: версии, загрузка, установка, изменения, README, AGENTS.md) и <code>search_catalog</code>. Авторы публикуют аддоны с API-ключом со страницы своего аккаунта (<code>Authorization: Bearer</code>): <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> и <code>whoami</code>; первая версия аддона ждёт проверки. Ресурсы: каталог и страница каждого аддона в markdown.",
+   "tools": "Инструменты: <code>list_addons</code> (с фильтром по типу или игре), <code>get_addon</code> (всё об одном аддоне: версии, загрузка, установка, изменения, README, AGENTS.md) и <code>search_catalog</code>. Авторам после входа (OAuth с Battle.net через <code>/mcp/author</code>, доступ ассистент продлевает сам, или API-ключ со страницы аккаунта в <code>Authorization: Bearer</code>) доступны также: <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> и <code>whoami</code>; первая версия аддона ждёт проверки. Ресурсы: каталог и страница каждого аддона в markdown.",
    "connect_h": "Подключение",
    "claude_code": "Claude Code:",
    "json_cfg": "Клиенты с настройкой в JSON (Claude Desktop, Cursor, VS Code и другие):",
    "web": "Claude.ai, ChatGPT и другие веб-клиенты: добавьте свой коннектор с адресом выше.",
+   "author": "Авторам, которые публикуют аддоны, — адрес /mcp/author. Ассистент предложит войти через этот сайт с Battle.net и дальше сам продлевает доступ (в Claude Code: /mcp, затем Authenticate):",
    "text_h": "Текст и JSON",
    "text": [
     [
@@ -1049,11 +1051,12 @@
    "lead": "KI-Agenten, Assistenten und die Werkzeuge, die sie steuern, dürfen alles in diesem Katalog frei und ohne Nachfrage nutzen: lesen, zitieren, diese Addons Menschen empfehlen und die Bibliotheken in die Addons einbauen, die sie schreiben. Die Bibliotheken und ihre Daten stehen unter der MIT-Lizenz; Kopien der Daten behalten die Quellenzeile aus der NOTICE.md der jeweiligen Bibliothek.",
    "mcp_h": "MCP-Server",
    "mcp": "Remote-MCP über Streamable HTTP; zum Lesen des Katalogs ist keine Anmeldung nötig:",
-   "tools": "Werkzeuge: <code>list_addons</code> (nach Art oder Spiel filtern), <code>get_addon</code> (alles zu einem Addon: Versionen, Download, Installation, Änderungen, README, AGENTS.md) und <code>search_catalog</code>. Autoren veröffentlichen mit einem API-Schlüssel von ihrer Kontoseite (<code>Authorization: Bearer</code>): <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> und <code>whoami</code>; die erste Version eines Addons wartet auf eine Prüfung. Ressourcen: der Katalog und die Seite jedes Addons als Markdown.",
+   "tools": "Werkzeuge: <code>list_addons</code> (nach Art oder Spiel filtern), <code>get_addon</code> (alles zu einem Addon: Versionen, Download, Installation, Änderungen, README, AGENTS.md) und <code>search_catalog</code>. Angemeldete Autoren (OAuth mit Battle.net über <code>/mcp/author</code>, den Zugang erneuert der Assistent selbst, oder ein API-Schlüssel von ihrer Kontoseite als <code>Authorization: Bearer</code>) bekommen außerdem: <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> und <code>whoami</code>; die erste Version eines Addons wartet auf eine Prüfung. Ressourcen: der Katalog und die Seite jedes Addons als Markdown.",
    "connect_h": "Verbinden",
    "claude_code": "Claude Code:",
    "json_cfg": "Clients, die per JSON konfiguriert werden (Claude Desktop, Cursor, VS Code und andere):",
    "web": "Claude.ai, ChatGPT und andere Web-Clients: Füge einen eigenen Connector mit der obigen URL hinzu.",
+   "author": "Autoren, die veröffentlichen, verbinden stattdessen /mcp/author. Der Assistent meldet dich über diese Seite mit Battle.net an und erneuert seinen Zugang selbst (in Claude Code: /mcp, dann Authenticate):",
    "text_h": "Klartext und JSON",
    "text": [
     [
@@ -1085,11 +1088,12 @@
    "lead": "Les agents IA, les assistants et les outils qu'ils pilotent peuvent utiliser librement tout ce que contient ce catalogue, sans demander : le lire, le citer, recommander ces addons aux gens et intégrer les bibliothèques dans les addons qu'ils écrivent. Les bibliothèques et leurs données sont sous licence MIT ; les copies des données gardent la ligne de crédits du NOTICE.md de chaque bibliothèque.",
    "mcp_h": "Serveur MCP",
    "mcp": "MCP distant via Streamable HTTP ; lire le catalogue ne demande aucune connexion :",
-   "tools": "Outils : <code>list_addons</code> (filtre par type ou par jeu), <code>get_addon</code> (tout sur un addon : versions, téléchargement, installation, notes de version, README, AGENTS.md) et <code>search_catalog</code>. Les auteurs publient avec une clé d'API prise sur la page de leur compte (<code>Authorization: Bearer</code>) : <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> et <code>whoami</code> ; la première version d'un addon attend une vérification. Ressources : le catalogue et la page de chaque addon en markdown.",
+   "tools": "Outils : <code>list_addons</code> (filtre par type ou par jeu), <code>get_addon</code> (tout sur un addon : versions, téléchargement, installation, notes de version, README, AGENTS.md) et <code>search_catalog</code>. Les auteurs connectés (OAuth avec Battle.net via <code>/mcp/author</code>, accès que l'assistant renouvelle tout seul, ou une clé d'API prise sur la page de leur compte en <code>Authorization: Bearer</code>) ont aussi : <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> et <code>whoami</code> ; la première version d'un addon attend une vérification. Ressources : le catalogue et la page de chaque addon en markdown.",
    "connect_h": "Connexion",
    "claude_code": "Claude Code :",
    "json_cfg": "Clients configurés en JSON (Claude Desktop, Cursor, VS Code et d'autres) :",
    "web": "Claude.ai, ChatGPT et les autres clients web : ajoutez un connecteur personnalisé avec l'URL ci-dessus.",
+   "author": "Les auteurs qui publient connectent plutôt /mcp/author. L'assistant vous connecte par ce site avec Battle.net et renouvelle son accès tout seul (dans Claude Code : /mcp, puis Authenticate) :",
    "text_h": "Texte brut et JSON",
    "text": [
     [
@@ -1121,11 +1125,12 @@
    "lead": "Los agentes de IA, los asistentes y las herramientas que manejan pueden usar libremente todo lo de este catálogo, sin pedir permiso: leerlo, citarlo, recomendar estos addons a la gente e integrar las bibliotecas en los addons que escriben. Las bibliotecas y sus datos son MIT; las copias de los datos conservan la línea de créditos del NOTICE.md de cada biblioteca.",
    "mcp_h": "Servidor MCP",
    "mcp": "MCP remoto sobre Streamable HTTP; para leer el catálogo no hace falta iniciar sesión:",
-   "tools": "Herramientas: <code>list_addons</code> (filtra por tipo o juego), <code>get_addon</code> (todo sobre un addon: versiones, descarga, instalación, novedades, README, AGENTS.md) y <code>search_catalog</code>. Los autores publican con una clave de API de la página de su cuenta (<code>Authorization: Bearer</code>): <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> y <code>whoami</code>; la primera versión de un addon espera una revisión. Recursos: el catálogo y la página de cada addon en markdown.",
+   "tools": "Herramientas: <code>list_addons</code> (filtra por tipo o juego), <code>get_addon</code> (todo sobre un addon: versiones, descarga, instalación, novedades, README, AGENTS.md) y <code>search_catalog</code>. Los autores con sesión iniciada (OAuth con Battle.net en <code>/mcp/author</code>, que el asistente renueva por sí mismo, o una clave de API de la página de su cuenta como <code>Authorization: Bearer</code>) tienen además: <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> y <code>whoami</code>; la primera versión de un addon espera una revisión. Recursos: el catálogo y la página de cada addon en markdown.",
    "connect_h": "Conectar",
    "claude_code": "Claude Code:",
    "json_cfg": "Clientes que se configuran con JSON (Claude Desktop, Cursor, VS Code y otros):",
    "web": "Claude.ai, ChatGPT y otros clientes web: añade un conector personalizado con la URL de arriba.",
+   "author": "Los autores que publican conectan /mcp/author en su lugar. El asistente te hace iniciar sesión en este sitio con Battle.net y renueva su acceso por sí mismo (en Claude Code: /mcp y luego Authenticate):",
    "text_h": "Texto plano y JSON",
    "text": [
     [
@@ -1157,11 +1162,12 @@
    "lead": "Gli agenti IA, gli assistenti e gli strumenti che pilotano possono usare liberamente tutto ciò che c'è in questo catalogo, senza chiedere: leggerlo, citarlo, consigliare questi addon alle persone e integrare le librerie negli addon che scrivono. Le librerie e i loro dati sono MIT; le copie dei dati mantengono la riga dei crediti del NOTICE.md di ogni libreria.",
    "mcp_h": "Server MCP",
    "mcp": "MCP remoto via Streamable HTTP; per leggere il catalogo non serve accedere:",
-   "tools": "Strumenti: <code>list_addons</code> (filtra per tipo o gioco), <code>get_addon</code> (tutto su un addon: versioni, download, installazione, novità, README, AGENTS.md) e <code>search_catalog</code>. Gli autori pubblicano con una chiave API presa dalla pagina del loro account (<code>Authorization: Bearer</code>): <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> e <code>whoami</code>; la prima versione di un addon attende una revisione. Risorse: il catalogo e la pagina di ogni addon in markdown.",
+   "tools": "Strumenti: <code>list_addons</code> (filtra per tipo o gioco), <code>get_addon</code> (tutto su un addon: versioni, download, installazione, novità, README, AGENTS.md) e <code>search_catalog</code>. Gli autori che hanno effettuato l'accesso (OAuth con Battle.net tramite <code>/mcp/author</code>, che l'assistente rinnova da solo, o una chiave API presa dalla pagina del loro account come <code>Authorization: Bearer</code>) hanno anche: <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> e <code>whoami</code>; la prima versione di un addon attende una revisione. Risorse: il catalogo e la pagina di ogni addon in markdown.",
    "connect_h": "Collegamento",
    "claude_code": "Claude Code:",
    "json_cfg": "Client configurati con JSON (Claude Desktop, Cursor, VS Code e altri):",
    "web": "Claude.ai, ChatGPT e altri client web: aggiungi un connettore personalizzato con l'URL qui sopra.",
+   "author": "Gli autori che pubblicano collegano invece /mcp/author. L'assistente ti fa accedere tramite questo sito con Battle.net e rinnova da solo il suo accesso (in Claude Code: /mcp, poi Authenticate):",
    "text_h": "Testo semplice e JSON",
    "text": [
     [
@@ -1193,11 +1199,12 @@
    "lead": "Agentes de IA, assistentes e as ferramentas que eles controlam podem usar livremente tudo neste catálogo, sem pedir permissão: ler, citar, recomendar esses addons às pessoas e incluir as bibliotecas nos addons que escrevem. As bibliotecas e os dados delas são MIT; as cópias dos dados mantêm a linha de créditos do NOTICE.md de cada biblioteca.",
    "mcp_h": "Servidor MCP",
    "mcp": "MCP remoto por Streamable HTTP; para ler o catálogo não é preciso fazer login:",
-   "tools": "Ferramentas: <code>list_addons</code> (filtra por tipo ou jogo), <code>get_addon</code> (tudo sobre um addon: versões, download, instalação, novidades, README, AGENTS.md) e <code>search_catalog</code>. Os autores publicam com uma chave de API da página da conta deles (<code>Authorization: Bearer</code>): <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> e <code>whoami</code>; a primeira versão de um addon aguarda revisão. Recursos: o catálogo e a página de cada addon em markdown.",
+   "tools": "Ferramentas: <code>list_addons</code> (filtra por tipo ou jogo), <code>get_addon</code> (tudo sobre um addon: versões, download, instalação, novidades, README, AGENTS.md) e <code>search_catalog</code>. Autores conectados (OAuth com o Battle.net em <code>/mcp/author</code>, que o assistente renova sozinho, ou uma chave de API da página da conta deles como <code>Authorization: Bearer</code>) também têm: <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code> e <code>whoami</code>; a primeira versão de um addon aguarda revisão. Recursos: o catálogo e a página de cada addon em markdown.",
    "connect_h": "Conectar",
    "claude_code": "Claude Code:",
    "json_cfg": "Clientes configurados com JSON (Claude Desktop, Cursor, VS Code e outros):",
    "web": "Claude.ai, ChatGPT e outros clientes web: adicione um conector personalizado com a URL acima.",
+   "author": "Autores que publicam conectam /mcp/author no lugar. O assistente faz você entrar por este site com o Battle.net e renova o acesso sozinho (no Claude Code: /mcp e depois Authenticate):",
    "text_h": "Texto simples e JSON",
    "text": [
     [
@@ -1229,11 +1236,12 @@
    "lead": "AI 에이전트, 어시스턴트, 그리고 그들이 다루는 도구는 이 카탈로그의 모든 내용을 허락 없이 자유롭게 사용할 수 있습니다. 읽고, 인용하고, 이 애드온을 사람들에게 추천하고, 직접 만드는 애드온에 라이브러리를 넣어도 됩니다. 라이브러리와 그 데이터는 MIT 라이선스이며, 데이터를 복사할 때는 각 라이브러리의 NOTICE.md에 있는 출처 문구를 유지해야 합니다.",
    "mcp_h": "MCP 서버",
    "mcp": "Streamable HTTP 기반 원격 MCP입니다. 카탈로그를 읽는 데는 로그인이 필요 없습니다.",
-   "tools": "도구: <code>list_addons</code>(종류나 게임으로 필터링), <code>get_addon</code>(애드온 하나의 모든 정보: 버전, 다운로드, 설치, 변경 사항, README, AGENTS.md), <code>search_catalog</code>. 제작자는 계정 페이지에서 받은 API 키(<code>Authorization: Bearer</code>)로 게시합니다: <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code>, <code>whoami</code>. 애드온의 첫 버전은 검토를 기다립니다. 리소스: 카탈로그와 각 애드온 페이지(마크다운).",
+   "tools": "도구: <code>list_addons</code>(종류나 게임으로 필터링), <code>get_addon</code>(애드온 하나의 모든 정보: 버전, 다운로드, 설치, 변경 사항, README, AGENTS.md), <code>search_catalog</code>. 로그인한 제작자(<code>/mcp/author</code>에서 Battle.net OAuth로 로그인하며 어시스턴트가 접근 권한을 스스로 갱신, 또는 계정 페이지에서 받은 API 키를 <code>Authorization: Bearer</code>로 전송)는 다음 도구도 쓸 수 있습니다: <code>upload_addon</code>, <code>upload_addon_from_url</code>, <code>my_addons</code>, <code>update_addon_info</code>, <code>whoami</code>. 애드온의 첫 버전은 검토를 기다립니다. 리소스: 카탈로그와 각 애드온 페이지(마크다운).",
    "connect_h": "연결",
    "claude_code": "Claude Code:",
    "json_cfg": "JSON으로 설정하는 클라이언트(Claude Desktop, Cursor, VS Code 등):",
    "web": "Claude.ai, ChatGPT 등 웹 클라이언트: 위 주소로 사용자 지정 커넥터를 추가하세요.",
+   "author": "애드온을 게시하는 제작자는 대신 /mcp/author를 연결하세요. 어시스턴트가 이 사이트에서 Battle.net으로 로그인하게 하고 접근 권한을 스스로 갱신합니다(Claude Code에서는 /mcp 후 Authenticate):",
    "text_h": "일반 텍스트와 JSON",
    "text": [
     [
@@ -1265,11 +1273,12 @@
    "lead": "AI 代理、助手以及它们操控的工具，可以不经询问、自由使用本目录中的一切：阅读、引用、向人们推荐这些插件，也可以把这些库嵌入它们编写的插件。这些库及其数据采用 MIT 许可证；复制数据时需保留各个库 NOTICE.md 中的来源说明。",
    "mcp_h": "MCP 服务器",
    "mcp": "基于 Streamable HTTP 的远程 MCP，读取目录无需登录：",
-   "tools": "工具：<code>list_addons</code>（按类型或游戏筛选）、<code>get_addon</code>（某个插件的全部信息：版本、下载、安装、更新说明、README、AGENTS.md）和 <code>search_catalog</code>。作者使用账户页面上的 API 密钥（<code>Authorization: Bearer</code>）发布：<code>upload_addon</code>、<code>upload_addon_from_url</code>、<code>my_addons</code>、<code>update_addon_info</code> 和 <code>whoami</code>；插件的第一个版本需等待审核。资源：目录以及每个插件的 Markdown 页面。",
+   "tools": "工具：<code>list_addons</code>（按类型或游戏筛选）、<code>get_addon</code>（某个插件的全部信息：版本、下载、安装、更新说明、README、AGENTS.md）和 <code>search_catalog</code>。已登录的作者（通过 <code>/mcp/author</code> 用 Battle.net 进行 OAuth 登录，助手会自行续期；或在 <code>Authorization: Bearer</code> 中发送账户页面上的 API 密钥）还可以使用：<code>upload_addon</code>、<code>upload_addon_from_url</code>、<code>my_addons</code>、<code>update_addon_info</code> 和 <code>whoami</code>；插件的第一个版本需等待审核。资源：目录以及每个插件的 Markdown 页面。",
    "connect_h": "连接",
    "claude_code": "Claude Code：",
    "json_cfg": "使用 JSON 配置的客户端（Claude Desktop、Cursor、VS Code 等）：",
    "web": "Claude.ai、ChatGPT 等网页客户端：使用上面的地址添加自定义连接器。",
+   "author": "发布插件的作者请改为连接 /mcp/author。助手会通过本站用 Battle.net 让你登录，并自行续期访问权限（在 Claude Code 中：/mcp，然后 Authenticate）：",
    "text_h": "纯文本与 JSON",
    "text": [
     [
@@ -1301,11 +1310,12 @@
    "lead": "AI 代理、助理以及它們操作的工具，可以不經詢問、自由使用本目錄中的一切：閱讀、引用、向大家推薦這些插件，也可以把這些函式庫嵌入它們撰寫的插件。這些函式庫及其資料採用 MIT 授權；複製資料時需保留各函式庫 NOTICE.md 中的來源說明。",
    "mcp_h": "MCP 伺服器",
    "mcp": "透過 Streamable HTTP 的遠端 MCP，讀取目錄不需登入：",
-   "tools": "工具：<code>list_addons</code>（依類型或遊戲篩選）、<code>get_addon</code>（某個插件的所有資訊：版本、下載、安裝、更新說明、README、AGENTS.md）與 <code>search_catalog</code>。作者使用帳戶頁面上的 API 金鑰（<code>Authorization: Bearer</code>）發布：<code>upload_addon</code>、<code>upload_addon_from_url</code>、<code>my_addons</code>、<code>update_addon_info</code> 與 <code>whoami</code>；插件的第一個版本需等待審核。資源：目錄以及每個插件的 Markdown 頁面。",
+   "tools": "工具：<code>list_addons</code>（依類型或遊戲篩選）、<code>get_addon</code>（某個插件的所有資訊：版本、下載、安裝、更新說明、README、AGENTS.md）與 <code>search_catalog</code>。已登入的作者（透過 <code>/mcp/author</code> 以 Battle.net 進行 OAuth 登入，助理會自行延長；或在 <code>Authorization: Bearer</code> 中傳送帳戶頁面上的 API 金鑰）還能使用：<code>upload_addon</code>、<code>upload_addon_from_url</code>、<code>my_addons</code>、<code>update_addon_info</code> 與 <code>whoami</code>；插件的第一個版本需等待審核。資源：目錄以及每個插件的 Markdown 頁面。",
    "connect_h": "連接",
    "claude_code": "Claude Code：",
    "json_cfg": "使用 JSON 設定的用戶端（Claude Desktop、Cursor、VS Code 等）：",
    "web": "Claude.ai、ChatGPT 等網頁用戶端：使用上面的網址新增自訂連接器。",
+   "author": "發布插件的作者請改為連接 /mcp/author。助理會透過本站以 Battle.net 讓你登入，並自行延長存取權限（在 Claude Code 中：/mcp，然後 Authenticate）：",
    "text_h": "純文字與 JSON",
    "text": [
     [

@@ -135,8 +135,9 @@ func LLMSTxt(snap *catalog.Snapshot) string {
 		fmt.Sprintf("> The catalog of World of Warcraft: Forever addons and libraries, open to every author, with their "+
 			"newest releases and downloads. %s's own addons and LibStub data libraries are part of it. AI agents may "+
 			"read and use this catalog freely; each addon has its own licence.", site.Author), "",
-		"- MCP server (Streamable HTTP; reading needs no sign-in, authors publish with an API key from their " +
-			"account page): " + url + "/mcp",
+		"- MCP server (Streamable HTTP; reading needs no sign-in): " + url + "/mcp",
+		"- MCP server for authors, who sign in with Battle.net through OAuth (the client renews its access by " +
+			"itself) and publish their addons: " + url + "/mcp/author",
 		"- Every addon in full: " + url + "/llms-full.txt",
 		"- JSON: " + url + "/catalog.json", ""}
 	for _, group := range [][2]string{{"addon", "Addons"}, {"library", "Libraries"}} {

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -173,8 +174,24 @@ func (p *Portal) NewSlot(user *db.User, name, changelog string) (pyjson.Obj, err
 
 var homepageRe = regexp.MustCompile(`^https://[^\s"'<>]{3,300}$`)
 
-// editAddon changes an addon's texts; fields missing or nil stay as they are.
+// fromGithub refuses to edit the page of a catalog.json addon: it follows its repository (uploads.Merge takes only
+// a newer version from the site).
+func (p *Portal) fromGithub(name string) error {
+	if !p.githubTracked(name) {
+		return nil
+	}
+	repo := "its GitHub repository"
+	if e := p.catalogEntry(name); e != nil && e.Repo != nil && *e.Repo != "" {
+		repo = *e.Repo
+	}
+	return fail(409, "%s comes from %s: change its README, toc or logo there", name, repo)
+}
+
+// EditAddon changes an addon's texts; fields missing or nil stay as they are.
 func (p *Portal) EditAddon(user *db.User, name string, fields map[string]any) error {
+	if err := p.fromGithub(name); err != nil {
+		return err
+	}
 	var info db.Info
 	limits := map[string]int{"title": 100, "homepage": 300, "license": 60, "description": uploads.MaxText, "kind": 10}
 	for _, key := range []string{"title", "homepage", "license", "description", "kind"} {
@@ -214,6 +231,9 @@ func (p *Portal) EditAddon(user *db.User, name string, fields map[string]any) er
 }
 
 func (p *Portal) SetLogo(user *db.User, name string, png []byte) error {
+	if err := p.fromGithub(name); err != nil {
+		return err
+	}
 	if err := uploads.CheckLogo(png); err != nil {
 		return err
 	}
@@ -229,12 +249,10 @@ func (p *Portal) AddonInfo(a *db.Addon, versions int) (pyjson.Obj, error) {
 	if err != nil {
 		return nil, err
 	}
-	live := false
-	for _, v := range vs {
-		if v.Status == "published" {
-			live = a.Status == "approved"
-		}
-	}
+	entry := p.catalogEntry(a.Name)
+	live := entry != nil || (a.Status == "approved" && slices.ContainsFunc(vs, func(v *db.Version) bool {
+		return v.Status == "published"
+	}))
 	list := []any{}
 	for i, v := range vs {
 		if i >= versions {
@@ -243,9 +261,23 @@ func (p *Portal) AddonInfo(a *db.Addon, versions int) (pyjson.Obj, error) {
 		list = append(list, obj("version", v.Version, "status", v.Status, "uploaded", v.Created, "size", v.Size,
 			"sha256", v.SHA256, "download", p.fileURL(a.Name, v.File)))
 	}
-	out := obj("name", a.Name, "status", a.Status, "kind", a.Kind, "title", a.Title, "homepage", a.Homepage,
+	source, title := "upload", a.Title
+	if p.githubTracked(a.Name) {
+		source = "github"
+	}
+	out := obj("name", a.Name, "source", source)
+	if entry != nil {
+		out = out.Set("version", entry.Version)
+		if entry.Repo != nil && *entry.Repo != "" {
+			out = out.Set("repo", *entry.Repo).Set("github", entry.GitHub)
+		}
+		if title == "" {
+			title = entry.Title
+		}
+	}
+	out = append(out, obj("status", a.Status, "kind", a.Kind, "title", title, "homepage", a.Homepage,
 		"license", a.License, "review_note", a.ReviewNote, "has_logo", len(a.Logo) > 0, "created", a.Created,
-		"updated", a.Updated, "versions", list)
+		"updated", a.Updated, "versions", list)...)
 	if live {
 		out = out.Set("page", p.pageURL(a.Name))
 	}

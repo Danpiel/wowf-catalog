@@ -27,6 +27,7 @@ import (
 
 	wowfcatalog "github.com/Danpiel/wowf-catalog"
 	"github.com/Danpiel/wowf-catalog/internal/catalog"
+	"github.com/Danpiel/wowf-catalog/internal/db"
 	"github.com/Danpiel/wowf-catalog/internal/portal"
 	"github.com/Danpiel/wowf-catalog/internal/server"
 	"github.com/Danpiel/wowf-catalog/internal/site"
@@ -88,7 +89,11 @@ func run(host string, port int, configPath, cacheDir, offline string) error {
 	pcfg := portal.ConfigFromEnv(os.Getenv, cfg.Site.URL)
 	pcfg.Site = cfg.Site
 	if pcfg.Data != "" {
-		p, err := portal.New(pcfg, store, cfg.Names())
+		entries := make([]db.Entry, len(cfg.Addons))
+		for i, a := range cfg.Addons {
+			entries[i] = db.Entry{Name: a.Name, Kind: a.Kind}
+		}
+		p, err := portal.New(pcfg, store, entries)
 		if err != nil {
 			return fmt.Errorf("accounts and uploads: %w", err)
 		}

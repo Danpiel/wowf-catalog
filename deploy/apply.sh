@@ -9,6 +9,8 @@
 #
 #   kubectl -n wowf create secret generic wowf-secrets --from-literal=WOWF_BNET_CLIENT_ID=... \
 #     --from-literal=WOWF_BNET_CLIENT_SECRET=... --from-literal=WOWF_OWNERS='Name#1234'
+#
+# deploy/set-secrets.sh does both: it asks for the values and writes them without putting them on a command line.
 set -euo pipefail
 cd "$(dirname "$0")"
 

@@ -10,10 +10,13 @@ licence.
   - `list_addons {kind?: addon|library, game?: forever|retail|classic}`;
   - `get_addon {name, readme?}`: facts, install, embed snippet, what's new, AGENTS.md and README;
   - `search_catalog {query}`.
-- With an author's API key (made at `/account` after signing in with Battle.net) as the header
-  `Authorization: Bearer fa_…`, it also has `whoami`, `upload_addon` (returns a one-time address: PUT the zip there,
+- Authors add `https://foreveraddons.danpiel.net/mcp/author` instead: the client signs in with OAuth (the browser
+  opens the site, the author signs in with Battle.net and allows it) and renews its access by itself
+  (`claude mcp add --transport http forever-addons-catalog https://foreveraddons.danpiel.net/mcp/author`, then
+  `/mcp` and Authenticate). An API key made at `/account`, sent as `Authorization: Bearer fa_…`, works as well.
+  Signed in, it also has `whoami`, `upload_addon` (returns a one-time address: PUT the zip there,
   `curl -T MyAddon.zip <address>`), `upload_addon_from_url` (a zip in a GitHub release), `my_addons` and
-  `update_addon_info`; the site owner's key adds `review_queue`, `moderate_addon`, `set_version_hidden`,
+  `update_addon_info`; the site owner also gets `review_queue`, `moderate_addon`, `set_version_hidden`,
   `block_author` and `add_review` (the place for an AI reviewer's verdict). The same calls exist as JSON under
   `/api/v1` (`GET /api/v1` lists them).
 - An uploaded zip holds the addon folder(s) with their toc and a new `## Version:`; game files only, up to 25 MB.
@@ -60,9 +63,16 @@ licence.
 - Use LF line endings only, with no BOM (see `.gitattributes`).
 - The repository is public, so it holds no tokens or secrets. Battle.net's client ID and secret and the site
   owner (`WOWF_OWNERS`) live only in the Kubernetes Secret `wowf-secrets`, which the site owner makes by hand
-  (README.md); the database keeps hashes of session cookies, API keys and upload addresses, never the values.
+  (README.md); the database keeps hashes of session cookies, API keys, OAuth codes and tokens and upload
+  addresses, never the values.
   CI needs no secret besides its own `GITHUB_TOKEN`.
 - Accounts, uploads and moderation: `internal/portal` (pages `/account`, `/upload`, `/admin`, the `/api/v1` calls,
   `/files/`, Battle.net sign-in), `internal/db` (SQLite through modernc.org/sqlite, WAL; the schema the Python server
   made, read as it is), `internal/uploads` (the zip checks and the catalog records); their texts are in
   `internal/texts/portal.json` (`P` in every language, `ADMIN` in English and Russian).
+- MCP clients sign in through `internal/portal/oauth.go`: OAuth 2.1 as the MCP specification has it (protected
+  resource and authorization server metadata, dynamic client registration, PKCE S256, refresh tokens that rotate).
+  `/mcp/author` needs a token and answers `401` with `resource_metadata`; `/mcp` stays open. The grants live in
+  `internal/db/oauth.go`.
+- The site owner is the author of the `catalog.json` addons on the site (`Portal.ClaimCatalog`, at start and at the
+  owner's sign-in), but their pages follow GitHub: editing one answers `409`.

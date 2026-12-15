@@ -4,6 +4,7 @@
 .portal.narrow { max-width: 680px; }
 .portal h1 { font-size: 1.9em; margin: 0.4em 0 0.3em; }
 .portal h2 { font-size: 1.25em; margin: 1.8em 0 0.6em; }
+.portal h3 { font-size: 1.05em; margin: 1.4em 0 0.5em; }
 .portal .lead { font-size: 1.1em; color: var(--text); }
 .portal .muted { color: var(--muted); }
 .portal .small, .portal small { font-size: 0.86em; }
@@ -41,6 +42,7 @@
 .portal input:focus, .portal textarea:focus { outline: 2px solid #5a4720; border-color: var(--gold); }
 .portal input[type=file] { padding: 6px; }
 .portal form.upload { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.portal form.answer { display: flex; gap: 10px; flex-wrap: wrap; margin: 1.4em 0 0; }
 
 .portal ul.mine { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .portal ul.mine > li { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }

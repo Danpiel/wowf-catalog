@@ -46,7 +46,7 @@
   {
    "name": "whoami",
    "title": "Who am I",
-   "description": "The account the API key belongs to (BattleTag, role) and its addons with their review status.",
+   "description": "The signed-in account (BattleTag, role) and its addons with their review status.",
    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
    "annotations": {"readOnlyHint": true, "openWorldHint": false}
   },
@@ -83,7 +83,7 @@
   {
    "name": "my_addons",
    "title": "My addons",
-   "description": "Your uploaded addons: review status, the moderator's note, versions and download links.",
+   "description": "Your addons: review status, the moderator's note, versions and download links. Addons that come from GitHub (source github) have their repository; their pages follow it.",
    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
    "annotations": {"readOnlyHint": true, "openWorldHint": false}
   },

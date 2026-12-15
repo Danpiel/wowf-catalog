@@ -32,10 +32,9 @@ const MaxBody = 1 << 20
 type Portal interface {
 	// Dispatch answers the portal's requests; false for a path that is not the portal's.
 	Dispatch(w http.ResponseWriter, r *http.Request, path, lang string) bool
-	// MCP is the MCP server for a request: the write tools with the caller's account.
-	MCP(r *http.Request, snap *catalog.Snapshot) *mcp.Server
-	// Owns reports whether the portal answers this path outside its usual ones (OAuth, /mcp/author...).
-	Owns(path string) bool
+	// MCP is the MCP server for a request to path (/mcp or /mcp/author): the write tools with the caller's
+	// account; nil when it answered the request already (a 401 that sends the client to sign in).
+	MCP(w http.ResponseWriter, r *http.Request, path string, snap *catalog.Snapshot) *mcp.Server
 }
 
 // Server answers the site's requests.
@@ -113,10 +112,23 @@ func (s *Server) moved(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
+// portalPrefixes are the paths of the portal besides /account, /upload and /admin: the account, upload and
+// moderation requests, and the sign-in of MCP clients.
+var portalPrefixes = []string{"/api/v1", "/auth/", "/files/", "/oauth/", "/.well-known/"}
+
+func hasPrefix(path string, prefixes ...string) bool {
+	for _, p := range prefixes {
+		if strings.HasPrefix(path, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// portalRoute answers the portal's requests; true when this was one.
 func (s *Server) portalRoute(w http.ResponseWriter, r *http.Request, path, lang string) bool {
-	if !(strings.HasPrefix(path, "/api/v1") || strings.HasPrefix(path, "/auth/") || strings.HasPrefix(path, "/files/") ||
-		path == "/account" || path == "/upload" || path == "/admin" || strings.HasPrefix(path, "/account/") ||
-		strings.HasPrefix(path, "/admin/") || (s.Portal != nil && s.Portal.Owns(path))) {
+	if !(hasPrefix(path, portalPrefixes...) || path == "/account" || path == "/upload" || path == "/admin" ||
+		hasPrefix(path, "/account/", "/admin/")) {
 		return false
 	}
 	if s.Portal == nil {
@@ -189,16 +201,17 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 		s.logo(w, r, snap, strings.TrimSuffix(p[len("/logos/"):], ".png"))
 		return
 	}
-	if p == "/mcp" {
+	if p == "/mcp" || p == "/mcp/author" {
+		if p == "/mcp/author" && s.mcpServer(w, r, p, snap) == nil {
+			return
+		}
 		httpx.Text(w, r, 405, `{"error": "POST JSON-RPC messages here (MCP Streamable HTTP)"}`, "application/json",
 			http.Header{"Allow": {"POST, OPTIONS"}}, "no-store")
 		return
 	}
-	if strings.HasPrefix(p, "/api/v1") || strings.HasPrefix(p, "/auth/") || strings.HasPrefix(p, "/files/") ||
-		(s.Portal != nil && s.Portal.Owns(p)) {
-		if s.portalRoute(w, r, p, "en") {
-			return
-		}
+	if hasPrefix(p, portalPrefixes...) {
+		s.portalRoute(w, r, p, "en")
+		return
 	}
 	lang := "en"
 	for _, l := range texts.Langs {
@@ -210,6 +223,10 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 			}
 			break
 		}
+	}
+	if p == "/oauth/authorize" { // (the consent page in another language, from its language menu)
+		s.portalRoute(w, r, p, lang)
+		return
 	}
 	if p == "/account" || p == "/upload" || p == "/admin" {
 		if want := s.wantedLang(r); lang == "en" && want != "en" {
@@ -356,14 +373,22 @@ func (s *Server) logo(w http.ResponseWriter, r *http.Request, snap *catalog.Snap
 	httpx.Send(w, r, 200, data, "image/png", http.Header{"ETag": {`"` + a.Logo + `"`}}, "public, max-age=86400")
 }
 
+// options answers the CORS preflights of browser-based MCP clients: the MCP endpoints, the OAuth metadata and
+// token endpoints.
 func (s *Server) options(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/mcp" {
+	p := r.URL.Path
+	methods := "POST, OPTIONS"
+	switch {
+	case strings.HasPrefix(p, "/.well-known/oauth-"):
+		methods = "GET, OPTIONS"
+	case p == "/mcp" || p == "/mcp/author" || p == "/oauth/register" || p == "/oauth/token" || p == "/oauth/revoke":
+	default:
 		httpx.NotFound(w, r)
 		return
 	}
 	h := w.Header()
 	h.Set("Access-Control-Allow-Origin", "*")
-	h.Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+	h.Set("Access-Control-Allow-Methods", methods)
 	h.Set("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID")
 	h.Set("Access-Control-Max-Age", "86400")
 	h.Set("Content-Length", "0")
@@ -382,7 +407,7 @@ func (s *Server) other(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) post(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
-	if p != "/mcp" {
+	if p != "/mcp" && p != "/mcp/author" {
 		s.other(w, r)
 		return
 	}
@@ -391,12 +416,26 @@ func (s *Server) post(w http.ResponseWriter, r *http.Request) {
 		httpx.Text(w, r, 503, "{}", "application/json", http.Header{"Retry-After": {"10"}}, "no-store")
 		return
 	}
-	s.ServeMCP(w, r, snap, nil)
+	s.serveMCP(w, r, p, snap)
 }
 
-// ServeMCP answers a POST of MCP messages; srv nil is the public server (with the write tools when the request
-// carries an author's key).
-func (s *Server) ServeMCP(w http.ResponseWriter, r *http.Request, snap *catalog.Snapshot, srv *mcp.Server) {
+// mcpServer is the MCP server for a request to path (/mcp or /mcp/author); nil when it answered already:
+// /mcp/author without a working token gets a 401 that sends the client to sign in (OAuth), or a 404 while accounts
+// are off.
+func (s *Server) mcpServer(w http.ResponseWriter, r *http.Request, path string, snap *catalog.Snapshot) *mcp.Server {
+	if s.Portal != nil {
+		return s.Portal.MCP(w, r, path, snap)
+	}
+	if path == "/mcp/author" {
+		httpx.Text(w, r, 404, `{"error": "signing in is not open on this server yet"}`, "application/json", nil, "no-store")
+		return nil
+	}
+	return &mcp.Server{Snap: snap}
+}
+
+// serveMCP answers a POST of MCP messages to path: the public server, with the write tools when the request
+// carries an author's key or OAuth token.
+func (s *Server) serveMCP(w http.ResponseWriter, r *http.Request, path string, snap *catalog.Snapshot) {
 	if r.ContentLength > MaxBody {
 		httpx.Text(w, r, 413, `{"error":"too large"}`, "application/json", nil, "no-store")
 		return
@@ -406,12 +445,9 @@ func (s *Server) ServeMCP(w http.ResponseWriter, r *http.Request, snap *catalog.
 		httpx.Text(w, r, 413, `{"error":"too large"}`, "application/json", nil, "no-store")
 		return
 	}
+	srv := s.mcpServer(w, r, path, snap)
 	if srv == nil {
-		if s.Portal != nil {
-			srv = s.Portal.MCP(r, snap)
-		} else {
-			srv = &mcp.Server{Snap: snap}
-		}
+		return
 	}
 	status, answer := srv.Handle(body)
 	extra := http.Header{"Access-Control-Expose-Headers": {"Mcp-Session-Id"}}

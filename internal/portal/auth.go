@@ -186,6 +186,11 @@ func (p *Portal) signedIn(w http.ResponseWriter, r *http.Request, bnetID, battle
 	if err != nil {
 		return err
 	}
+	if user.Role == "owner" && !user.Blocked {
+		if _, err := p.ClaimCatalog(user); err != nil {
+			return err
+		}
+	}
 	clear := p.cookieHeader(p.Cfg.OAuthCookie, "", 0)
 	if user.Blocked {
 		lang := p.wantedLang(r)

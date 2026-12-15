@@ -279,8 +279,10 @@ func (p *Portal) serveFile(w http.ResponseWriter, r *http.Request, path string) 
 
 // ------------------------------------------------------------------ MCP's write tools
 
-const keyNeeded = "This tool needs an API key: sign in with Battle.net at %s/account, create a key there, and send it " +
-	"to this MCP server as the header 'Authorization: Bearer <key>'."
+const keyNeeded = "This tool needs the author signed in. Connect to {url}/mcp/author instead of {url}/mcp: the " +
+	"assistant opens the site in the browser to sign in with Battle.net (OAuth) and renews its access by itself " +
+	"(Claude Code: claude mcp add --transport http forever-addons-catalog {url}/mcp/author, then /mcp and " +
+	"Authenticate). Scripts can send an API key from {url}/account as the header 'Authorization: Bearer <key>'."
 
 // Tools are the write tools user may see.
 func (p *Portal) Tools(user any) []any {
@@ -300,7 +302,7 @@ func (p *Portal) Call(snap *catalog.Snapshot, name string, args map[string]any, 
 		if keyGiven {
 			prefix = "The API key is wrong or was revoked. "
 		}
-		return mcp.ErrorResult(prefix + fmt.Sprintf(keyNeeded, base)), true
+		return mcp.ErrorResult(prefix + strings.ReplaceAll(keyNeeded, "{url}", base)), true
 	}
 	var out any
 	var err error
@@ -393,6 +395,8 @@ func APIHelp(base string) pyjson.Obj {
 			"POST /api/v1/admin/reviews", "(site owner) {name, version?, verdict: ok|concern|reject|note, note, "+
 				"reviewer?}: a review note, e.g. from an AI reviewer",
 		),
-		"mcp", fmt.Sprintf("%s/mcp (the same key as an Authorization header enables the upload tools)", base),
+		"mcp", fmt.Sprintf("%s/mcp/author signs an MCP client in with OAuth (Battle.net in the browser; the client "+
+			"renews its access by itself); %s/mcp reads without signing in, and the same key as an Authorization "+
+			"header enables the upload tools there", base, base),
 	)
 }

@@ -16,20 +16,22 @@ Reading is free for people and AI agents, with no sign-in.
 
 | What | Where |
 |---|---|
-| MCP server (Streamable HTTP) | `https://foreveraddons.danpiel.net/mcp`: tools `list_addons`, `get_addon`, `search_catalog`, plus resources; with an API key also the upload tools (below) |
+| MCP server (Streamable HTTP) | `https://foreveraddons.danpiel.net/mcp`: tools `list_addons`, `get_addon`, `search_catalog`, plus resources. Authors sign in at `https://foreveraddons.danpiel.net/mcp/author` for the upload tools (below) |
 | llms.txt | https://foreveraddons.danpiel.net/llms.txt and the full text in https://foreveraddons.danpiel.net/llms-full.txt |
 | One addon as markdown or JSON | `https://foreveraddons.danpiel.net/addons/<name>.md`, `.json` |
 | The whole catalog as JSON | https://foreveraddons.danpiel.net/catalog.json |
 | How to connect | https://foreveraddons.danpiel.net/ai |
 
 ```
-claude mcp add --transport http forever-addons https://foreveraddons.danpiel.net/mcp
+claude mcp add --transport http forever-addons-catalog https://foreveraddons.danpiel.net/mcp
 ```
+
+The name `forever-addons` is left for the MCP server of the Forever Addons program on your own computer.
 
 ## Publishing an addon
 
 1. Sign in with Battle.net at https://foreveraddons.danpiel.net/account. The site gets only the account number and the BattleTag.
-2. Upload the addon's zip at [/upload](https://foreveraddons.danpiel.net/upload), or from a script or an AI with an API key made on the account page.
+2. Upload the addon's zip at [/upload](https://foreveraddons.danpiel.net/upload), from an AI assistant that signs in (below), or from a script with an API key made on the account page.
 
 What a zip needs:
 
@@ -43,7 +45,8 @@ Moderation:
 - The first version of a new addon waits until the site owner approves it.
 - Once an addon is approved, its next versions go out at once.
 - The site owner's own uploads go out at once.
-- The name of an addon and each of its folders belong to the author who uploaded it first. The names in `catalog.json` belong to the site owner.
+- The name of an addon and each of its folders belong to the author who uploaded it first.
+- The addons in `catalog.json` belong to the site owner, who is their author on the site: they are on the owner's account page and in `my_addons`. Their pages follow GitHub, so their README, toc and logo change in the repository.
 
 With an API key (`Authorization: Bearer fa_…`):
 
@@ -58,14 +61,22 @@ curl -H "Authorization: Bearer fa_…" --data-binary @MyAddon.zip \
 - `addons` and `PATCH addons/<name>` (title, description, website, licence), `addons/<name>/logo` and `tokens`;
 - the site owner's `admin/…` calls.
 
-**MCP tools.** The same key, sent to the MCP server as a header, adds these tools:
+**MCP tools.** An AI assistant signs in at `https://foreveraddons.danpiel.net/mcp/author`, with no key to copy:
+
+```
+claude mcp add --transport http forever-addons-catalog https://foreveraddons.danpiel.net/mcp/author
+```
+
+1. In Claude Code, run `/mcp`, pick `forever-addons-catalog` and choose Authenticate.
+2. The browser opens the site. Sign in with Battle.net and allow the assistant.
+3. The assistant renews its access by itself. The account page lists the signed-in assistants, and **Disconnect** signs one out.
+
+Signed in, the server adds these tools:
 
 - `whoami`, `upload_addon` (it returns a one-time address for `curl -T MyAddon.zip <address>`), `upload_addon_from_url`, `my_addons` and `update_addon_info`;
 - for the site owner, also `review_queue`, `moderate_addon`, `set_version_hidden`, `block_author` and `add_review`.
 
-```
-claude mcp add --transport http forever-addons https://foreveraddons.danpiel.net/mcp --header "Authorization: Bearer fa_…"
-```
+An API key works too, for clients without OAuth: add `--header "Authorization: Bearer fa_…"` to the command.
 
 **AI reviewer.** `add_review` (or `POST /api/v1/admin/reviews`) is where an automatic reviewer writes its verdict on an addon in the queue: `ok`, `concern`, `reject` or `note`, with the reasons. A verdict changes nothing by itself. The site owner sees it next to the addon on [/admin](https://foreveraddons.danpiel.net/admin).
 
@@ -90,6 +101,18 @@ and `internal/uploads`).
 
 To add a GitHub-tracked addon, add it to `catalog.json` and push.
 
+**Signing in AI assistants.** The site is its own OAuth 2.1 authorization server, as the MCP specification asks ([`internal/portal/oauth.go`](internal/portal/oauth.go)):
+
+- `/mcp/author` answers `401` with `WWW-Authenticate: Bearer resource_metadata="…"` until the client sends a token. `/mcp` stays open for reading and takes the same tokens.
+- Discovery: `/.well-known/oauth-protected-resource/mcp/author` (RFC 9728) and `/.well-known/oauth-authorization-server` (RFC 8414).
+- Clients register themselves at `POST /oauth/register` (RFC 7591). They are public clients, so PKCE with S256 is required. A client comes back to an https address, to `http://localhost` or `127.0.0.1` on any port, or to an app's own scheme.
+- `/oauth/authorize` signs in with Battle.net when needed, then asks the author to allow the client by name.
+- `POST /oauth/token` gives an access token (`fao_…`, one hour) and a refresh token (`far_…`, 90 days). A refresh token works once: each refresh gives the next pair. One that comes back after two minutes was copied, and the whole sign-in ends.
+- `POST /oauth/revoke` (RFC 7009) signs a client out. Blocking an author ends all of their sign-ins.
+- The database keeps only hashes of the codes and tokens.
+
+The site owner is made the author of the `catalog.json` addons that have no record yet, at each start of the server and each sign-in of the owner.
+
 ### The pages
 
 The server renders every page in full, so they read and work without scripts, and search engines see them whole
@@ -98,7 +121,8 @@ takes over its part:
 
 - the catalog: search, game and kind filters, newest first, kept in the address (`?q=&game=&kind=&sort=`);
 - uploads: the zip goes up with a progress bar and the answer shows on the page;
-- the account: API keys made and revoked in place, an addon's texts and logo saved without leaving the page;
+- the account: API keys made and revoked in place, an addon's texts and logo saved without leaving the page (the
+  signed-in AI assistants are plain forms);
 - moderation: the buttons act through `/api/v1` and the lists refresh.
 
 An island reads its data from JSON in the page (`<script type="application/json">`), so the Content-Security-Policy
@@ -165,7 +189,9 @@ last Python commit.
 
 1. Create an OAuth client at https://develop.battle.net/access/clients with the redirect URL
    `https://foreveraddons.danpiel.net/auth/battlenet/callback`.
-2. Put its ID and secret, and the site owner's BattleTag, into the Secret `wowf-secrets`. It is never in this repository:
+2. Put its ID and secret, and the site owner's BattleTag, into the Secret `wowf-secrets`. It is never in this repository.
+   `deploy/set-secrets.sh` asks for the three values (the secret is not shown), writes the Secret and restarts the
+   catalog; `--dry-run` only lets the server check them. By hand:
    ```
    kubectl --context hive -n wowf create secret generic wowf-secrets \
      --from-literal=WOWF_BNET_CLIENT_ID=… --from-literal=WOWF_BNET_CLIENT_SECRET=… \

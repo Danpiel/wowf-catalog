@@ -78,6 +78,15 @@ func (p *Portal) form(w http.ResponseWriter, r *http.Request, path string) error
 		}
 		redirect(w, r, 303, back+"#keys")
 		return nil
+	case "/account/grant/revoke":
+		if isDigits(fields["id"]) {
+			gid, _ := strconv.ParseInt(fields["id"], 10, 64)
+			if _, err := p.DB.RevokeGrant(user.ID, gid); err != nil {
+				return err
+			}
+		}
+		redirect(w, r, 303, back+"#ai")
+		return nil
 	case "/account/addon":
 		name := fields["name"]
 		edit := map[string]any{}
@@ -223,7 +232,8 @@ func (p *Portal) accountBody(lang string, user *db.User, csrf string, fl *flash,
 		if err != nil {
 			return "", err
 		}
-		live := false
+		entry := p.catalogEntry(a.Name)
+		live := entry != nil
 		for _, v := range vs {
 			if v.Status == "published" && a.Status == "approved" {
 				live = true
@@ -234,13 +244,31 @@ func (p *Portal) accountBody(lang string, user *db.User, csrf string, fl *flash,
 			name = fmt.Sprintf(`<a href="%s/addons/%s">%s</a>`, pre, quote(a.Name), esc(a.Name))
 		}
 		newest := ""
-		if len(vs) > 0 {
-			newest = fmt.Sprintf(` <span class="muted small">%s</span>`, esc(texts.PT(lang, "newest", "version", vs[0].Version)))
+		if entry != nil {
+			newest = entry.Version
+		}
+		if newest == "" && len(vs) > 0 {
+			newest = vs[0].Version
+		}
+		if newest != "" {
+			newest = fmt.Sprintf(` <span class="muted small">%s</span>`, esc(texts.PT(lang, "newest", "version", newest)))
 		}
 		fmt.Fprintf(&b, `<li><div class="row"><strong>%s</strong> <span class="status s-%s">%s</span>%s</div>`,
 			name, esc(a.Status), esc(texts.PT(lang, "status_"+a.Status)), newest)
 		if a.ReviewNote != "" {
 			fmt.Fprintf(&b, `<p class="note">%s</p>`, esc(texts.PT(lang, "review_note", "note", a.ReviewNote)))
+		}
+		if p.githubTracked(a.Name) {
+			link := ""
+			if entry != nil && entry.Repo != nil && *entry.Repo != "" {
+				href := "https://github.com/" + *entry.Repo
+				if entry.GitHub != nil && *entry.GitHub != "" {
+					href = *entry.GitHub
+				}
+				link = fmt.Sprintf(` <a href="%s">%s</a>`, esc(href), esc(*entry.Repo))
+			}
+			fmt.Fprintf(&b, `<p class="note">%s%s</p></li>`, esc(texts.PT(lang, "github_note")), link)
+			continue
 		}
 		fmt.Fprintf(&b, `<details><summary>%s</summary><form method="post" action="/account/addon" `+
 			`enctype="multipart/form-data" class="stack" data-island="addon-edit">%s<input type="hidden" name="name" value="%s">`+
@@ -256,6 +284,33 @@ func (p *Portal) accountBody(lang string, user *db.User, csrf string, fl *flash,
 			esc(a.Description), esc(texts.PT(lang, "f_logo")), esc(texts.PT(lang, "save")))
 	}
 	b.WriteString("</ul>")
+
+	url := p.Cfg.PublicURL
+	fmt.Fprintf(&b, `<h2 id="ai">%s</h2><p>%s</p><pre><code>claude mcp add --transport http forever-addons-catalog `+
+		`%s/mcp/author</code></pre><p>%s</p>`, esc(texts.PT(lang, "ai_title")), esc(texts.PT(lang, "ai_lead")),
+		esc(url), esc(texts.PT(lang, "ai_then")))
+	fmt.Fprintf(&b, `<h3>%s</h3>`, esc(texts.PT(lang, "grants_title")))
+	grants, err := p.DB.GrantsOf(user.ID)
+	if err != nil {
+		return "", err
+	}
+	if len(grants) > 0 {
+		b.WriteString(`<table class="keys"><tbody>`)
+		for _, g := range grants {
+			used := texts.PT(lang, "token_never")
+			if g.LastUsed != nil && *g.LastUsed != "" {
+				used = texts.PT(lang, "token_used", "date", site.DateText(*g.LastUsed, lang))
+			}
+			fmt.Fprintf(&b, `<tr><td><strong>%s</strong></td><td class="muted small">%s · %s</td><td><form `+
+				`method="post" action="/account/grant/revoke">%s<input type="hidden" name="id" value="%d">`+
+				`<button class="btn ghost small" type="submit">%s</button></form></td></tr>`, esc(g.Name),
+				esc(texts.PT(lang, "grant_since", "date", site.DateText(g.Created, lang))), esc(used),
+				hidden(lang, csrf), g.ID, esc(texts.PT(lang, "grant_revoke")))
+		}
+		b.WriteString("</tbody></table>")
+	} else {
+		fmt.Fprintf(&b, `<p class="muted">%s</p>`, esc(texts.PT(lang, "grant_none")))
+	}
 
 	fmt.Fprintf(&b, `<h2 id="keys">%s</h2><p>%s</p>`, esc(texts.PT(lang, "tokens_title")), esc(texts.PT(lang, "tokens_lead")))
 	b.WriteString(`<div id="keys-island" data-island="keys">`)
@@ -288,9 +343,8 @@ func (p *Portal) accountBody(lang string, user *db.User, csrf string, fl *flash,
 		`<input name="name" maxlength="60" placeholder="%s"><button class="btn" type="submit">%s</button>`+
 		`</form></div>`, hidden(lang, csrf), esc(texts.PT(lang, "token_name")), esc(texts.PT(lang, "token_name")),
 		esc(texts.PT(lang, "token_create")))
-	fmt.Fprintf(&b, `<h2>%s</h2><p>%s</p><pre><code>claude mcp add --transport http forever-addons %s/mcp \`+"\n"+
-		`  --header "Authorization: Bearer fa_…"</code></pre></section>`,
-		esc(texts.PT(lang, "ai_title")), esc(texts.PT(lang, "ai_lead")), esc(p.Cfg.PublicURL))
+	fmt.Fprintf(&b, `<pre><code>curl -H "Authorization: Bearer fa_…" --data-binary @MyAddon.zip \`+"\n"+
+		`  "%s/api/v1/upload"</code></pre></section>`, esc(url))
 	b.WriteString(p.islandData(lang, csrf, "account", "tokens", tokens))
 	return b.String(), nil
 }

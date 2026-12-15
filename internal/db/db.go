@@ -111,13 +111,48 @@ CREATE TABLE IF NOT EXISTS audit (
     target TEXT NOT NULL DEFAULT '',
     detail TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS oauth_clients (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    redirect_uris TEXT NOT NULL,
+    created TEXT NOT NULL,
+    last_used TEXT
+);
+CREATE TABLE IF NOT EXISTS oauth_codes (
+    hash TEXT PRIMARY KEY,
+    client_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    redirect_uri TEXT NOT NULL,
+    challenge TEXT NOT NULL,
+    resource TEXT NOT NULL DEFAULT '',
+    expires TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS grants (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    client_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    resource TEXT NOT NULL DEFAULT '',
+    created TEXT NOT NULL,
+    last_used TEXT
+);
+CREATE TABLE IF NOT EXISTS grant_tokens (
+    hash TEXT PRIMARY KEY,
+    grant_id INTEGER NOT NULL REFERENCES grants(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    expires TEXT NOT NULL,
+    used TEXT
+);
 CREATE INDEX IF NOT EXISTS versions_addon ON versions (addon, created);
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS reviews_addon ON reviews (addon, created);
+CREATE INDEX IF NOT EXISTS grants_user ON grants (user_id);
+CREATE INDEX IF NOT EXISTS grant_tokens_grant ON grant_tokens (grant_id);
 `
 
 // addons.status: pending (first version waits for the site owner), approved, rejected, hidden (taken down)
 // versions.status: published, pending (its addon waits), rejected, hidden
+// The MCP clients that sign in have oauth_clients, oauth_codes, grants and grant_tokens (oauth.go).
 
 // Kind says what went wrong with a change (the API's status follows from it).
 type Kind int
@@ -381,13 +416,10 @@ func (d *DB) SetBlocked(actor, uid int64, blocked bool) (bool, error) {
 			return nil
 		}
 		if blocked {
-			for _, t := range []string{"sessions", "tokens", "upload_slots"} {
+			for _, t := range []string{"sessions", "tokens", "upload_slots", "grants"} {
 				if _, err := tx.Exec("DELETE FROM "+t+" WHERE user_id = ?", uid); err != nil {
 					return err
 				}
-			}
-			if err := blockHook(tx, uid); err != nil {
-				return err
 			}
 		}
 		action := "user.unblock"
@@ -401,9 +433,6 @@ func (d *DB) SetBlocked(actor, uid int64, blocked bool) (bool, error) {
 	})
 	return changed > 0, err
 }
-
-// blockHook also ends what else signs a blocked user in (the OAuth grants, oauth.go).
-var blockHook = func(tx *sql.Tx, uid int64) error { return nil }
 
 func boolInt(b bool) int {
 	if b {

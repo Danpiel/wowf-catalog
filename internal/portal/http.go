@@ -218,9 +218,11 @@ func parseForm(r *http.Request, limit int64) (map[string]string, map[string]file
 	return fields, map[string]file{}, nil
 }
 
-// safeNext is a path on this site to go back to after signing in; "/account" for anything else.
+// safeNext is a path on this site to go back to after signing in; "/account" for anything else. (An MCP client's
+// sign-in comes back to /oauth/authorize with the whole request in the query, so it may be long.)
 func safeNext(path string) string {
-	if !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") || strings.Contains(path, "\\") {
+	if !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") || strings.Contains(path, "\\") ||
+		utf8.RuneCountInString(path) > 3000 {
 		return "/account"
 	}
 	for _, r := range path {
@@ -228,7 +230,7 @@ func safeNext(path string) string {
 			return "/account"
 		}
 	}
-	return db.Cut(path, 300)
+	return path
 }
 
 func formLang(value string) string {

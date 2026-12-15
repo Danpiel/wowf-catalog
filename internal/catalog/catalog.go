@@ -46,15 +46,6 @@ type Config struct {
 	Addons []*Spec `json:"addons"`
 }
 
-// Names are the names of the GitHub-tracked addons (they belong to the site owner).
-func (c *Config) Names() []string {
-	out := make([]string, 0, len(c.Addons))
-	for _, a := range c.Addons {
-		out = append(out, a.Name)
-	}
-	return out
-}
-
 // Addon is one addon's record in the snapshot. Fields that are null in JSON are pointers.
 type Addon struct {
 	Name                 string            `json:"name"`
