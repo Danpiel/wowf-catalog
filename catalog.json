@@ -34,11 +34,9 @@
     },
     {
       "name": "GearSetImprover",
-      "repo": "Danpiel/GearSetImprover-Forever",
+      "repo": "Yakilo/GearSetImprover-Forever",
       "branch": "main",
-      "kind": "addon",
-      "fork_of": "GearSetImprover Forever by Yakilo",
-      "curseforge": false
+      "kind": "addon"
     },
     {
       "name": "LibForeverLoot",
